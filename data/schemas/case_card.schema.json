@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "case_card.schema.json",
+  "title": "Case card",
+  "description": "A clinician-authored synthetic case (spec DATA 1). No other fields are allowed, so a real patient identifier cannot slip in (protocol rule 8). Finding ids are checked against configs/findings.yaml by the validation script (M5).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "age_months", "sex", "day_of_illness", "true_findings", "true_isolate",
+               "true_urgency", "diagnosis_category", "difficulty_tags", "author", "review_status"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
+    "age_months": {"type": "integer", "minimum": 0},
+    "sex": {"enum": ["female", "male", "unspecified"]},
+    "day_of_illness": {"type": "integer", "minimum": 1},
+    "true_findings": {
+      "description": "finding id -> present | absent (choice3 findings) or a number (quantity findings)",
+      "type": "object",
+      "propertyNames": {"pattern": "^[a-z0-9_]+$"},
+      "additionalProperties": {
+        "anyOf": [{"enum": ["present", "absent"]}, {"type": "number", "minimum": 0}]
+      }
+    },
+    "true_isolate": {"type": "boolean"},
+    "true_urgency": {"enum": ["GO_NOW", "FACILITY_24H", "HOME_CARE_CALLBACK"]},
+    "diagnosis_category": {
+      "enum": ["measles", "dengue", "co_infection", "rubella", "chickenpox", "scarlet_fever",
+               "chikungunya", "drug_rash", "other"]
+    },
+    "difficulty_tags": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": ["measles_without_rash", "vague_wording", "late_disclosure", "contradiction",
+                 "dialect", "missing_info"]
+      }
+    },
+    "author": {"type": "string", "minLength": 1, "description": "Clinician pseudonym or staff id, never a patient name"},
+    "review_status": {"enum": ["PENDING_CLINICIAN_REVIEW", "APPROVED"]}
+  }
+}

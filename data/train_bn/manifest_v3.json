@@ -1,0 +1,47 @@
+{
+ "source": "runs/gen/pool-v3 (gen-pool --round 3 --seed 30 --n 2600)",
+ "sha256": "df5d9d2cb3d9b7233ffc473a0a2199c2971719dedb3a2f09dd7dac4e9ae872b3",
+ "attempts": 2600,
+ "passed_generator_checks": 1367,
+ "generator_rejects": 1231,
+ "judge1": {
+  "read": 1367,
+  "kept": 753,
+  "by_judge": {
+   "gemini-3.5-flash-lite": 4,
+   "llama33": 749
+  }
+ },
+ "judge2": {
+  "judge": "gptoss120",
+  "kept": 627
+ },
+ "split": {
+  "train": 554,
+  "dev": 73
+ },
+ "pattern": {
+  "blanket_denial": 93,
+  "compound_cold": 126,
+  "persisting": 104,
+  "monologue": 115,
+  "near_miss_v3": 99,
+  "general_question": 90
+ },
+ "adult_patient": 356,
+ "variety": {
+  "standard colloquial Bangla as spoken in Bangladesh, in Bengali script": 210,
+  "colloquial Bangla as spoken in Kolkata / West Bengal, in Bengali script": 67,
+  "the Noakhali regional dialect of Bangla, in Bengali script": 24,
+  "the Chittagonian regional dialect of Bangla, in Bengali script": 38,
+  "Banglish: Bangla written in Latin letters with informal, inconsistent spelling": 114,
+  "Bangla with many English words mixed in (code-mixed), in Bengali script": 62,
+  "the Sylheti regional dialect of Bangla, in Bengali script": 29,
+  "the Mymensingh regional dialect of Bangla, in Bengali script": 29,
+  "the Rajshahi regional dialect of Bangla, in Bengali script": 24,
+  "the Barishal regional dialect of Bangla, in Bengali script": 30
+ },
+ "generator": "gpt-4.1-mini (Azure, 2025-04-14)",
+ "spend_usd_round3_generation_and_judging": "about 5.79 (runs/gen/cost.json 11.41 -> 17.20, pilot included)",
+ "purpose": "error kinds of the round-1 model on real dev-A and dev-B: adult patients, broadcast monologues, persisting (won't go away), compound cold, general questions, blanket denial, near misses v3; 70% present, fever in 70%"
+}

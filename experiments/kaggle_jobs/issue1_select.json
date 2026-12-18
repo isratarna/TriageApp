@@ -1,0 +1,274 @@
+{
+ "kernel": "laya-select",
+ "issue": "2: model choice on real dev calls (no training)",
+ "real": true,
+ "sources": [
+  "nowshinanamikaurmee/laya-recipe",
+  "nowshinanamikaurmee/laya-recipe-p2",
+  "nowshinanamikaurmee/laya-recipe-p3",
+  "bojackhorsemanonna/laya-curve"
+ ],
+ "jobs": [
+  {
+   "name": "rec-base-s0",
+   "from": "rec-base.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "rec-ep3-s0",
+   "from": "rec-ep3.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "rec-lrenc15-s0",
+   "from": "rec-lrenc15.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "rec-lrenc40-s0",
+   "from": "rec-lrenc40.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "rec-lrhead2e4-s0",
+   "from": "rec-lrhead2e4.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "rec-smart03-s0",
+   "from": "rec-smart03.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "rec-smart08-s0",
+   "from": "rec-smart08.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "rec-tpl12k-s0",
+   "from": "rec-tpl12k.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "rec-base-s1",
+   "from": "rec-base-s1.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "rec-base-s2",
+   "from": "rec-base-s2.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "rec-ep3-s1",
+   "from": "rec-ep3-s1.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "rec-ep3-s2",
+   "from": "rec-ep3-s2.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "rec-smart03-s1",
+   "from": "rec-smart03-s1.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "rec-smart03-s2",
+   "from": "rec-smart03-s2.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "rec-ep3smart03-s0",
+   "from": "rec-ep3smart03-s0.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "rec-ep3smart03-s1",
+   "from": "rec-ep3smart03-s1.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "rec-ep3smart03-s2",
+   "from": "rec-ep3smart03-s2.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "curve-n0-s0",
+   "from": "curve-n0-s0.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "curve-n0-s1",
+   "from": "curve-n0-s1.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "curve-n0-s2",
+   "from": "curve-n0-s2.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "curve-n250-s0",
+   "from": "curve-n250-s0.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "curve-n250-s1",
+   "from": "curve-n250-s1.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "curve-n250-s2",
+   "from": "curve-n250-s2.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "curve-n500-s0",
+   "from": "curve-n500-s0.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "curve-n500-s1",
+   "from": "curve-n500-s1.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "curve-n500-s2",
+   "from": "curve-n500-s2.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "curve-nall-s0",
+   "from": "curve-nall-s0.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "curve-nall-s1",
+   "from": "curve-nall-s1.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "curve-nall-s2",
+   "from": "curve-nall-s2.zip",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  }
+ ]
+}

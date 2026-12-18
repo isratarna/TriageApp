@@ -1,0 +1,15 @@
+# M8 final RQ3 run on the locked test split (same gates as final_test.yaml).
+#   python -m triage run experiments/final_interactive.yaml
+name: final_interactive
+mode: final
+splits: [test]
+window: 6
+interactive:
+  systems:
+    - {name: laya, kind: pipeline, reader: laya, temperature_from: runs/dev_replay/calibration.json}
+    - {name: oracle, kind: pipeline, reader: oracle}
+  strategies: [voi, fixed, random]
+  stop: voi
+  max_questions: 20
+  variants: [bangla, banglish, codemixed]
+  caregiver: {provider: openai, model: gpt-5.5-2026-04-23}

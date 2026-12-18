@@ -1,0 +1,19 @@
+{
+ "kernel": "laya-cpu",
+ "issue": "2: CPU latency of the final model (r3 seed 0) on real dev-B, on the Kaggle machine's CPU",
+ "real": true,
+ "sources": [
+  "aalveeaarham2003/laya-r3"
+ ],
+ "jobs": [
+  {
+   "name": "cpu-r3-s0",
+   "from": "r3-s0.zip",
+   "device": "cpu",
+   "bench": [
+    "real-dev-b"
+   ],
+   "conditions": "clean"
+  }
+ ]
+}

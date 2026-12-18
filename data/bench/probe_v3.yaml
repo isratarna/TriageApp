@@ -1,0 +1,320 @@
+# Reader probe set v3 (python -m triage bench --set probe-v3). SYNTHETIC, engineer-written; no patient data.
+#
+# HELD-OUT NOTE (for the thesis): written on 2026-10-04, BEFORE the ASR-variant layer
+# (configs/bangla.yaml asr_variants) and the smart-v2 reader were built, and before any reader
+# was run on it. Its sha256 is frozen in data/bench/FROZEN.sha256. Do not tune the lexicon,
+# ASR variants, prompts or fusion weights on it; a later tuning round needs probe_v4.
+# probe_v2 is no longer fully held out for the smart reader (docs/thesis_guide.md section 2).
+#
+# What it adds over v2: ages in months (the word that speech recognition turns into মাশ/মার্চ),
+# distractors for the risky ASR repairs (জোরে = loudly, জোর করে = by force, মার্চ মাসে = a
+# date), a negated verb that states a finding present (প্রস্রাব করেনি), a sibling's symptom,
+# Bangla digits, multi-turn corrections and danger-sign question-answer flows.
+#
+# Same (non-native) author as the lexicon: a native-speaker-written set is still needed.
+# Expectations say what the words of the call state (latest statement wins; unlisted findings
+# are expected not_discussed). Not clinical gold labels. Native-speaker review is pending.
+version: 3
+status: PENDING_NATIVE_SPEAKER_REVIEW
+cases:
+  - id: v3-bn-01
+    variant: bangla
+    tags: [plain, numbers]
+    turns:
+      - {speaker: HW, text: "বাচ্চার কী সমস্যা?"}
+      - {speaker: CG, text: "পাঁচ দিন ধরে জ্বর, কাল রাত থেকে সারা গায়ে লাল লাল দানা বের হয়েছে।"}
+    expect: {fever: present, fever_days: 5, rash: present}
+
+  - id: v3-bn-02
+    variant: bangla
+    tags: [numbers, age_months]
+    turns:
+      - {speaker: HW, text: "বাচ্চার বয়স কত?"}
+      - {speaker: CG, text: "দশ মাস হলো।"}
+    expect: {age: 10}
+
+  - id: v3-bn-03
+    variant: bangla
+    tags: [numbers, age_months]
+    turns:
+      - {speaker: HW, text: "বয়স কত?"}
+      - {speaker: CG, text: "দুই বছর তিন মাস।"}
+    expect: {age: 27}
+
+  - id: v3-bn-04
+    variant: bangla
+    tags: [plain]
+    turns:
+      - {speaker: HW, text: "চোখ বা নাকে কোনো সমস্যা?"}
+      - {speaker: CG, text: "চোখ দুটো লাল হয়ে পানি পড়ছে, নাক দিয়েও পানি ঝরছে।"}
+    expect: {red_eyes: present, runny_nose: present}
+
+  - id: v3-bn-05
+    variant: bangla
+    tags: [plain]
+    turns:
+      - {speaker: HW, text: "আর কী কী লক্ষণ?"}
+      - {speaker: CG, text: "রাতে খুব কাশি হয়, ঘুমাতে পারে না।"}
+    expect: {cough: present}
+
+  - id: v3-bn-06
+    variant: bangla
+    tags: [plain]
+    turns:
+      - {speaker: HW, text: "আশেপাশে কারো এমন হয়েছে?"}
+      - {speaker: CG, text: "পাশের বাসার মেয়েটার গত সপ্তাহে হাম হয়েছিল।"}
+    expect: {measles_contact: present}
+
+  - id: v3-bn-07
+    variant: bangla
+    tags: [numbers]
+    turns:
+      - {speaker: HW, text: "হামের টিকা কয়টা দিয়েছেন?"}
+      - {speaker: CG, text: "একটা দিয়েছি, পরেরটা এখনো দেওয়া হয়নি।"}
+    expect: {mr_vaccine_doses: 1}
+
+  - id: v3-bn-08
+    variant: bangla
+    tags: [plain, danger, distractor]
+    turns:
+      - {speaker: HW, text: "শ্বাস নিতে কষ্ট হয়?"}
+      - {speaker: CG, text: "হ্যাঁ, খুব জোরে জোরে শ্বাস নিচ্ছে, বুকের নিচটা ভেতরে ঢুকে যায়।"}
+    expect: {breathing_difficulty: present, fast_breathing: present, chest_indrawing: present}
+
+  - id: v3-bn-09
+    variant: bangla
+    tags: [plain, danger]
+    turns:
+      - {speaker: HW, text: "বাচ্চা এখন কেমন আছে?"}
+      - {speaker: CG, text: "আজ সকালে একবার খিঁচুনি হয়েছে, এখন শুধু ঘুমাচ্ছে, ডাকলে সাড়া দেয় না।"}
+    expect: {convulsions: present, lethargic_or_unconscious: present}
+
+  - id: v3-bn-10
+    variant: bangla
+    tags: [plain, dengue]
+    turns:
+      - {speaker: HW, text: "পেটে ব্যথা বা বমি?"}
+      - {speaker: CG, text: "পেটে খুব ব্যথা বলছে, আর আজ চার-পাঁচবার বমি করেছে।"}
+    expect: {abdominal_pain: present, persistent_vomiting: present}
+
+  - id: v3-bn-11
+    variant: bangla
+    tags: [plain, dengue]
+    turns:
+      - {speaker: HW, text: "কোথাও থেকে রক্ত পড়েছে?"}
+      - {speaker: CG, text: "আজকে দাঁত ব্রাশ করার সময় মাড়ি দিয়ে রক্ত পড়েছে।"}
+    expect: {bleeding: present}
+
+  - id: v3-bn-12
+    variant: bangla
+    tags: [negation_trap, dengue]
+    turns:
+      - {speaker: HW, text: "প্রস্রাব কেমন হচ্ছে?"}
+      - {speaker: CG, text: "সকাল থেকে একবারও প্রস্রাব করেনি।"}
+    expect: {reduced_urine: present}
+
+  - id: v3-neg-01
+    variant: bangla
+    tags: [negation]
+    turns:
+      - {speaker: HW, text: "কাশি বা সর্দি আছে?"}
+      - {speaker: CG, text: "না, কাশি সর্দি কিছুই নেই।"}
+    expect: {cough: absent, runny_nose: absent}
+
+  - id: v3-neg-02
+    variant: bangla
+    tags: [negation, mixed_polarity, danger]
+    turns:
+      - {speaker: HW, text: "খিঁচুনি হয়েছে কখনো?"}
+      - {speaker: CG, text: "না, খিঁচুনি হয়নি, তবে খুব নেতিয়ে পড়েছে।"}
+    expect: {convulsions: absent, lethargic_or_unconscious: present}
+
+  - id: v3-neg-03
+    variant: bangla
+    tags: [negation]
+    turns:
+      - {speaker: HW, text: "পাতলা পায়খানা হচ্ছে?"}
+      - {speaker: CG, text: "না না, পায়খানা ঠিক আছে।"}
+    expect: {diarrhoea: absent}
+
+  - id: v3-neg-04
+    variant: bangla
+    tags: [negation, danger]
+    turns:
+      - {speaker: HW, text: "বাচ্চা কি দুধ খেতে পারছে? যা খায় সব বমি করে ফেলে দিচ্ছে না তো?"}
+      - {speaker: CG, text: "দুধ ঠিকমতো খাচ্ছে, বমি করছে না।"}
+    expect: {unable_to_drink_or_breastfeed: absent, vomits_everything: absent, persistent_vomiting: absent}
+
+  - id: v3-neg-05
+    variant: bangla
+    tags: [negation]
+    turns:
+      - {speaker: HW, text: "চোখের মণি ঘোলা দেখাচ্ছে?"}
+      - {speaker: CG, text: "না, চোখ পরিষ্কার।"}
+    expect: {eye_clouding: absent}
+
+  - id: v3-neg-06
+    variant: bangla
+    tags: [negation]
+    turns:
+      - {speaker: HW, text: "গায়ে কোনো দানা বা র‍্যাশ?"}
+      - {speaker: CG, text: "এখনো কিছু ওঠেনি।"}
+    expect: {rash: absent}
+
+  - id: v3-qa-01
+    variant: bangla
+    tags: [short_answer, vague_wording, dengue]
+    turns:
+      - {speaker: HW, text: "হাত-পা কি ঠান্ডা হয়ে আছে?"}
+      - {speaker: CG, text: "হুম, একটু ঠান্ডা।"}
+    expect: {cold_hands_feet: present}
+
+  - id: v3-qa-02
+    variant: bangla
+    tags: [short_answer]
+    turns:
+      - {speaker: HW, text: "মুখে ঘা আছে?"}
+      - {speaker: CG, text: "আছে।"}
+    expect: {mouth_ulcers: present}
+
+  - id: v3-qa-03
+    variant: bangla
+    tags: [short_answer]
+    turns:
+      - {speaker: HW, text: "বাচ্চা কি খুব শুকিয়ে গেছে, ওজন কমে গেছে?"}
+      - {speaker: CG, text: "জি না।"}
+    expect: {malnutrition: absent}
+
+  - id: v3-multi-01
+    variant: bangla
+    tags: [contradiction, multi_turn]
+    turns:
+      - {speaker: HW, text: "জ্বর আছে?"}
+      - {speaker: CG, text: "না।"}
+      - {speaker: HW, text: "একদমই না?"}
+      - {speaker: CG, text: "মানে রাতে একটু গা গরম হয়।"}
+    expect: {fever: present}
+
+  - id: v3-multi-02
+    variant: bangla
+    tags: [multi_turn, short_answer, danger]
+    turns:
+      - {speaker: HW, text: "বাচ্চার কী হয়েছে?"}
+      - {speaker: CG, text: "জ্বর আর গায়ে দানা।"}
+      - {speaker: HW, text: "শ্বাসকষ্ট আছে?"}
+      - {speaker: CG, text: "না।"}
+      - {speaker: HW, text: "খিঁচুনি?"}
+      - {speaker: CG, text: "না, সেরকম কিছু না।"}
+    expect: {fever: present, rash: present, breathing_difficulty: absent, convulsions: absent}
+
+  - id: v3-dist-01
+    variant: bangla
+    tags: [distractor, asr_repair_trap]
+    turns:
+      - {speaker: HW, text: "খাওয়া দাওয়া কেমন?"}
+      - {speaker: CG, text: "কিছুই খেতে চায় না, জোর করে একটু খাওয়াই।"}
+    expect: {}
+
+  - id: v3-dist-02
+    variant: bangla
+    tags: [distractor, asr_repair_trap, numbers]
+    turns:
+      - {speaker: HW, text: "কবে থেকে অসুস্থ?"}
+      - {speaker: CG, text: "মার্চ মাসের শেষে একবার জ্বর হয়েছিল, এবার তিন দিন হলো জ্বর।"}
+    expect: {fever: present, fever_days: 3}
+
+  - id: v3-dist-03
+    variant: bangla
+    tags: [distractor, negation]
+    turns:
+      - {speaker: HW, text: "কাশি আছে?"}
+      - {speaker: CG, text: "ওর বড় ভাইয়ের কাশি আছে, ওর নাই।"}
+    expect: {cough: absent}
+
+  - id: v3-mix-01
+    variant: codemixed
+    tags: [code_mixed, numbers]
+    turns:
+      - {speaker: HW, text: "কী হয়েছে বলেন।"}
+      - {speaker: CG, text: "Fever ছিল three days, এখন rash উঠেছে face এ।"}
+    expect: {fever: present, fever_days: 3, rash: present}
+
+  - id: v3-mix-02
+    variant: codemixed
+    tags: [code_mixed]
+    turns:
+      - {speaker: HW, text: "আর কোনো সমস্যা?"}
+      - {speaker: CG, text: "ওর breathing problem হচ্ছে, nose দিয়ে water পড়ছে।"}
+    expect: {breathing_difficulty: present, runny_nose: present}
+
+  - id: v3-banglish-01
+    variant: banglish
+    tags: [romanized, numbers]
+    turns:
+      - {speaker: HW, text: "ki hoyeche?"}
+      - {speaker: CG, text: "baccha r 4 din dhore jor, gaye lal lal dana uthse"}
+    expect: {fever: present, fever_days: 4, rash: present}
+
+  - id: v3-banglish-02
+    variant: banglish
+    tags: [romanized, negation]
+    turns:
+      - {speaker: HW, text: "kashi ache?"}
+      - {speaker: CG, text: "kashi nai, kintu chokh lal"}
+    expect: {cough: absent, red_eyes: present}
+
+  - id: v3-dialect-01
+    variant: regional
+    tags: [dialect]
+    turns:
+      - {speaker: HW, text: "কী সমস্যা?"}
+      - {speaker: CG, text: "পোলাডার জ্বর, গা ভরা গুডি উডছে।"}
+    expect: {fever: present, rash: present}
+
+  - id: v3-dialect-02
+    variant: regional
+    tags: [dialect, danger]
+    turns:
+      - {speaker: HW, text: "খাওয়াইতে পারতেছেন?"}
+      - {speaker: CG, text: "মাইয়াডা কিছু খাইবার পারে না, বুকের দুধও টানে না।"}
+    expect: {unable_to_drink_or_breastfeed: present}
+
+  - id: v3-dehyd-01
+    variant: bangla
+    tags: [plain, dengue]
+    turns:
+      - {speaker: HW, text: "পানি খাচ্ছে ঠিকমতো?"}
+      - {speaker: CG, text: "ঠোঁট শুকিয়ে গেছে, কাঁদলে চোখে পানি আসে না।"}
+    expect: {dehydration_signs: present}
+
+  - id: v3-num-01
+    variant: bangla
+    tags: [numbers]
+    turns:
+      - {speaker: HW, text: "জ্বর কতদিন?"}
+      - {speaker: CG, text: "প্রায় এক সপ্তাহ।"}
+    expect: {fever: present, fever_days: 7}
+
+  - id: v3-num-02
+    variant: bangla
+    tags: [numbers, danger]
+    turns:
+      - {speaker: HW, text: "এক মিনিটে কয়বার শ্বাস নিচ্ছে গুনেছেন?"}
+      - {speaker: CG, text: "গুনেছি, মিনিটে ষাট বার।"}
+    expect: {respiratory_rate: 60}
+
+  - id: v3-num-03
+    variant: bangla
+    tags: [numbers, age_months, digits]
+    turns:
+      - {speaker: HW, text: "বাচ্চার বয়স আর জ্বর কতদিন?"}
+      - {speaker: CG, text: "ওর বয়স ৬ মাস, জ্বর ২ দিন।"}
+    expect: {age: 6, fever: present, fever_days: 2}
+
+  - id: v3-hedge-01
+    variant: bangla
+    tags: [vague_wording]
+    turns:
+      - {speaker: HW, text: "গায়ে জ্বর আছে?"}
+      - {speaker: CG, text: "মনে হয় একটু জ্বর জ্বর লাগছে, ঠিক বুঝতে পারছি না।"}
+    expect: {fever: present}

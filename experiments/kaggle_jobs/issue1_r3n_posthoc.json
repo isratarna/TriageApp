@@ -1,0 +1,30 @@
+{
+ "kernel": "laya-r3n-posthoc-test",
+ "issue": "2: POST-HOC test run of the noisy-copies arm r3n (seeds 0-1), requested by the PI on 2026-12-13 after the final model's test results were read; reported as exploratory, not the headline",
+ "real": [
+  "test"
+ ],
+ "sources": [
+  "aalveeaarham2003/laya-r3n"
+ ],
+ "jobs": [
+  {
+   "name": "r3n-s0",
+   "from": "r3n-s0.zip",
+   "bench": [
+    "real-test",
+    "probe-v3"
+   ],
+   "conditions": "clean asr-0.15"
+  },
+  {
+   "name": "r3n-s1",
+   "from": "r3n-s1.zip",
+   "bench": [
+    "real-test",
+    "probe-v3"
+   ],
+   "conditions": "clean asr-0.15"
+  }
+ ]
+}

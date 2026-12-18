@@ -1,0 +1,16 @@
+# Ablations (spec EVALUATION), dev split. VOI vs fixed order is in dev_interactive.yaml.
+#   python -m triage run experiments/dev_ablations.yaml
+name: dev_ablations
+mode: dev
+splits: [dev]
+window: 6
+reference: laya
+systems:
+  - {name: laya, kind: pipeline, reader: laya}
+  - {name: laya-noul, kind: pipeline, reader: laya, qtype: noul}             # 3-way Choice vs yes/no Noul
+  - {name: laya-no-examples, kind: pipeline, reader: laya, examples: false}   # without Bangla colloquial examples
+  - {name: laya-full-call, kind: pipeline, reader: laya, window: null}        # full dialogue vs rolling window
+  - {name: jev, kind: pipeline, reader: jev, backend: {via: openrouter}}
+  - {name: jev-noul, kind: pipeline, reader: jev, backend: {via: openrouter}, qtype: noul}
+  - {name: jev-no-examples, kind: pipeline, reader: jev, backend: {via: openrouter}, examples: false}
+  - {name: jev-full-call, kind: pipeline, reader: jev, backend: {via: openrouter}, window: null}

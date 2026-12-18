@@ -1,0 +1,26 @@
+{
+ "kernel": "t24-recogniser-bench",
+ "issue": "18: mmBERT-small (the C8 control, seeds 0-2) on each recogniser's text of the dev calls, without and with speaker labels",
+ "real": true,
+ "sources": ["nowshinanamikaurmee/c8-mmbs"],
+ "jobs": [
+  {"name": "current-rerun-s0", "kind": "bert", "from": "mmbs-s0.zip", "asr": "current-rerun", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "current-rerun-s1", "kind": "bert", "from": "mmbs-s1.zip", "asr": "current-rerun", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "current-rerun-s2", "kind": "bert", "from": "mmbs-s2.zip", "asr": "current-rerun", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "current-rerun-spk-s0", "kind": "bert", "from": "mmbs-s0.zip", "asr": "current-rerun-spk", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "current-rerun-spk-s1", "kind": "bert", "from": "mmbs-s1.zip", "asr": "current-rerun-spk", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "current-rerun-spk-s2", "kind": "bert", "from": "mmbs-s2.zip", "asr": "current-rerun-spk", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "whisper-large-v3-s0", "kind": "bert", "from": "mmbs-s0.zip", "asr": "whisper-large-v3", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "whisper-large-v3-s1", "kind": "bert", "from": "mmbs-s1.zip", "asr": "whisper-large-v3", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "whisper-large-v3-s2", "kind": "bert", "from": "mmbs-s2.zip", "asr": "whisper-large-v3", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "whisper-large-v3-spk-s0", "kind": "bert", "from": "mmbs-s0.zip", "asr": "whisper-large-v3-spk", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "whisper-large-v3-spk-s1", "kind": "bert", "from": "mmbs-s1.zip", "asr": "whisper-large-v3-spk", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "whisper-large-v3-spk-s2", "kind": "bert", "from": "mmbs-s2.zip", "asr": "whisper-large-v3-spk", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "whisper-medium-bn-s0", "kind": "bert", "from": "mmbs-s0.zip", "asr": "whisper-medium-bn", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "whisper-medium-bn-s1", "kind": "bert", "from": "mmbs-s1.zip", "asr": "whisper-medium-bn", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "whisper-medium-bn-s2", "kind": "bert", "from": "mmbs-s2.zip", "asr": "whisper-medium-bn", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "whisper-medium-bn-spk-s0", "kind": "bert", "from": "mmbs-s0.zip", "asr": "whisper-medium-bn-spk", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "whisper-medium-bn-spk-s1", "kind": "bert", "from": "mmbs-s1.zip", "asr": "whisper-medium-bn-spk", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "whisper-medium-bn-spk-s2", "kind": "bert", "from": "mmbs-s2.zip", "asr": "whisper-medium-bn-spk", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"}
+ ]
+}

@@ -1,0 +1,85 @@
+{
+ "kernel": "t22-mmbert",
+ "issue": "T22 (docs/PLAN_V2.md, GitHub #8): plain mmBERT-small and mmBERT-base classifiers on the r3n training calls, 1,024 tokens, 3 seeds, dev sets only",
+ "real": true,
+ "jobs": [
+  {
+   "name": "mmbs-s0",
+   "kind": "bert",
+   "readers": "bert",
+   "args": "--base jhu-clsp/mmBERT-small --max-len 1024 --epochs 5 --seed 0 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl data/train_bn/pool_v3.jsonl data/train_bn/pool_noisy.jsonl",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a",
+    "gen-dev",
+    "probe"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "mmbb-s0",
+   "kind": "bert",
+   "readers": "bert",
+   "args": "--base jhu-clsp/mmBERT-base --max-len 1024 --epochs 5 --batch 8 --seed 0 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl data/train_bn/pool_v3.jsonl data/train_bn/pool_noisy.jsonl",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a",
+    "gen-dev",
+    "probe"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "mmbb-s1",
+   "kind": "bert",
+   "readers": "bert",
+   "args": "--base jhu-clsp/mmBERT-base --max-len 1024 --epochs 5 --batch 8 --seed 1 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl data/train_bn/pool_v3.jsonl data/train_bn/pool_noisy.jsonl",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a",
+    "gen-dev",
+    "probe"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "mmbs-s1",
+   "kind": "bert",
+   "readers": "bert",
+   "args": "--base jhu-clsp/mmBERT-small --max-len 1024 --epochs 5 --seed 1 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl data/train_bn/pool_v3.jsonl data/train_bn/pool_noisy.jsonl",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a",
+    "gen-dev",
+    "probe"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "mmbs-s2",
+   "kind": "bert",
+   "readers": "bert",
+   "args": "--base jhu-clsp/mmBERT-small --max-len 1024 --epochs 5 --seed 2 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl data/train_bn/pool_v3.jsonl data/train_bn/pool_noisy.jsonl",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a",
+    "gen-dev",
+    "probe"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "mmbb-s2",
+   "kind": "bert",
+   "readers": "bert",
+   "args": "--base jhu-clsp/mmBERT-base --max-len 1024 --epochs 5 --batch 8 --seed 2 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl data/train_bn/pool_v3.jsonl data/train_bn/pool_noisy.jsonl",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a",
+    "gen-dev",
+    "probe"
+   ],
+   "conditions": "clean"
+  }
+ ]
+}

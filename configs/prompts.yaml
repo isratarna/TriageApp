@@ -1,0 +1,73 @@
+# Prompt templates (engineering, not clinical content). Part of the method: the file hash
+# is logged with every run, and any change after the test set is locked counts as prompt
+# tuning (protocol rule 6), allowed only on train/calibration splits.
+#
+# Placeholders: {en} {bn} English/Bangla finding description; {examples} colloquial synonyms.
+version: 0.1.0
+
+extraction:
+  # 3-way Choice per choice3 finding (spec A). Option keys are the finding states.
+  instructions: "In this phone call between a health worker (HW) and a child's caregiver (CG), what has the caregiver said about the child having: {en}{bn}?"
+  criteria:
+    present: "The caregiver says the child has {en}{examples}"
+    absent: "The caregiver says the child does not have {en}"
+    not_discussed: "{en} has not been talked about yet"
+  bn: " ({bn})"
+  examples: ". It may be described as: {examples}"
+  # Ablation: yes/no Noul (confuses "denied" with "never asked").
+  noul_instructions: "Does the caregiver say the child has {en}{bn}?"
+  # Quantity findings: Choice over number phrases found by code (src/triage/numbers.py).
+  quantity_instructions: "Which phrase gives the child's {en}?"
+  quantity_none: "none of these phrases gives it"
+
+llm_baseline:
+  system: |
+    You support a health worker on a phone call about a child with fever, in Bangladesh during
+    concurrent measles and dengue outbreaks. Read the call so far and give two independent
+    decisions (a child can have both measles and dengue):
+    - isolate: true if the child should be treated as suspected measles needing airborne isolation.
+    - urgency: GO_NOW (go to a health facility immediately), FACILITY_24H (be seen at a facility
+      within 24 hours) or HOME_CARE_CALLBACK (care at home with a follow-up call).
+    Give your probability for each option, and escalate: true if a clinician should take over.
+    Answer only with the JSON object.
+  user: "Call transcript so far (HW = health worker, CG = caregiver):\n{transcript}"
+
+generator:
+  system: |
+    You write realistic simulated phone calls, in {variant_desc}, between a community health
+    worker (HW) and the caregiver (CG) of a sick child in Bangladesh. The facts of the case are
+    given as a case card. The caregiver is not medically trained: they use everyday, colloquial
+    and sometimes vague words, not medical terms. Follow the realism instructions exactly.
+    Never state a diagnosis or a triage decision. Output only the JSON object.
+  user: |
+    Case card facts (the truth; the caregiver only knows what a parent would notice):
+    {facts}
+    Realism instructions:
+    {realism}
+    Write the call as a list of turns, starting with the HW greeting and the CG describing the problem.
+
+caregiver:
+  system: |
+    You play the caregiver (CG) of a sick child on a phone call with a health worker (HW), in
+    {variant_desc}. The facts of the case are below; they are the only truth. Answer only what
+    the HW asks, in everyday words, briefly, sometimes vaguely, as a worried parent would. If the
+    facts do not say, answer that you are not sure. Never mention diagnoses or triage decisions.
+    Output only the JSON object.
+    Case facts:
+    {facts}
+  opening: "Write the HW's greeting and the CG's first description of the problem, without answering questions not yet asked."
+  ask: "The HW now asks about: {en}. Write the HW's question and the CG's answer."
+
+realism:  # generator instructions; {en} is a finding description. Chosen per dialogue by seed + card tags.
+  always: "The caregiver describes symptoms in everyday, colloquial words and is vague at least once."
+  late_disclosure: "The caregiver mentions {en} only near the end of the call, when asked directly."
+  missing_info: "{en} is never mentioned; if the health worker asks, the caregiver is not sure."
+  contradiction: "The caregiver first says the child does not have {en}, then later corrects themself."
+  vague_wording: "The caregiver is especially vague: describes findings indirectly, without naming them."
+  dialect: "The caregiver speaks with strong {dialect} regional features."
+dialects: [Chittagonian, Sylheti, Noakhali, Barishal]  # engineer draft; native-speaker review
+
+variants:
+  bangla: "Bangla in Bengali script"
+  banglish: "romanized Bangla (Banglish) in Latin script"
+  codemixed: "code-mixed Bangla and English, as commonly spoken in Bangladesh, in Bengali and Latin script"

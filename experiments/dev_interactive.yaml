@@ -1,0 +1,16 @@
+# RQ3: VOI questioning with the calibrated stopping rule vs fixed guideline order and random
+# order (same stopping rule), simulated caregiver from a model family not evaluated.
+#   python -m triage run experiments/dev_interactive.yaml
+name: dev_interactive
+mode: dev
+splits: [dev]
+window: 6
+interactive:
+  systems:
+    - {name: laya, kind: pipeline, reader: laya}
+    - {name: oracle, kind: pipeline, reader: oracle}   # card truth once asked: isolates questioning effects
+  strategies: [voi, fixed, random]
+  stop: voi
+  max_questions: 20
+  variants: [bangla, banglish, codemixed]
+  caregiver: {provider: openai, model: gpt-5.5-2026-04-23}

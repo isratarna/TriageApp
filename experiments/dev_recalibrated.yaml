@@ -1,0 +1,14 @@
+# RQ1 "does post-hoc recalibration fix miscalibration?", after
+#   python -m triage run experiments/dev_replay.yaml && python -m triage calibrate dev_replay
+#   python -m triage run experiments/dev_recalibrated.yaml
+# Temperatures were fitted on the calibration split only; reading metrics here use the dev split.
+name: dev_recalibrated
+mode: dev
+splits: [dev]
+window: 6
+offline: true          # cached model outputs from dev_replay: recalibration needs no new calls
+reference: laya
+calibration_from: runs/dev_replay/calibration.json
+systems:
+  - {name: laya, kind: pipeline, reader: laya, temperature_from: runs/dev_replay/calibration.json}
+  - {name: jev, kind: pipeline, reader: jev, backend: {via: openrouter}, temperature_from: runs/dev_replay/calibration.json}

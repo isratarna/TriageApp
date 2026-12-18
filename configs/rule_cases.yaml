@@ -1,0 +1,13 @@
+# Clinician-approved test cases for the decision rules (spec DELIVERABLES: "unit tests for every
+# rule and safety invariant (clinician-approved cases)"). tests/test_clinical_rules.py runs every
+# APPROVED case through the real configs and fails if any APPROVED rule has no APPROVED case.
+#
+#   - id: CASE-001
+#     findings: {<finding_id>: present, <finding_id>: absent}   # unlisted findings: not_discussed
+#     quantities: {age: 18, fever_days: 3}                       # in each finding's unit
+#     expect: {isolate: true, urgency: GO_NOW}
+#     covers: [ISO-001, URG-003]                                 # rule ids this case exercises
+#     source: {guideline: ..., edition: ..., page: ...}
+#     status: PENDING_CLINICIAN_REVIEW
+version: 0.1.0
+cases: []   # TODO(clinician)

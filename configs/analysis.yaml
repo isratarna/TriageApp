@@ -1,0 +1,63 @@
+# Analysis-plan parameters (study design, set by the PI; frozen in the pre-registration).
+# Values marked "proposed" are engineering defaults awaiting PI approval.
+version: 0.1.0
+parameters:
+  - id: bootstrap_replicates
+    description: Cluster (case card) bootstrap replicates for 95% CIs
+    value: 2000
+    source: {proposed_by: engineer, approved_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: seed
+    description: Master seed for splits, bootstrap, Monte Carlo and random question order
+    value: 20260924
+    source: {proposed_by: engineer, approved_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: mc_samples
+    description: Monte Carlo samples per decision (uncertainty propagation)
+    value: 4000
+    source: {proposed_by: engineer, approved_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: split_fractions
+    description: Fractions of case cards per split (made by card, never by dialogue)
+    value: {train: 0.4, calibration: 0.2, dev: 0.15, test: 0.25}
+    source: {proposed_by: engineer, approved_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: escalation_rates
+    description: Escalation (abstention) rates at which systems are compared for RQ2 and sensitivity is reported
+    value: [0.0, 0.05, 0.10, 0.20]
+    source: {proposed_by: engineer, approved_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: age_bands_months
+    description: Age-band edges in months for subgroup analysis, e.g. [0, 12, 60, 216]
+    value: TODO
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: expected_under_triage_rate
+    description: Anticipated under-triage rate, for the sample-size calculation
+    value: TODO
+    source: {rationale: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: under_triage_ci_half_width
+    description: Target 95% CI half-width for the under-triage estimate
+    value: TODO
+    source: {rationale: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: icc_within_card
+    description: Intra-class correlation between dialogues of the same card, for the design effect
+    value: TODO
+    source: {rationale: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: dialogues_per_card
+    description: Dialogues per case card (language variants x generator seeds), for the design effect
+    value: 3
+    source: {proposed_by: engineer, approved_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW

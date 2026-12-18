@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fine-Tuning a Local Typed-Decision Model to Read Bangla Health Call-ins for Measles–Dengue Triage</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 20mm 16mm; }
+html { font-family: "Times New Roman", Times, "Nirmala UI", serif; font-size: 9.6pt; line-height: 1.32; color: #111; }
+body { margin: 0; }
+.bn { font-family: "Nirmala UI", "Vrinda", sans-serif; font-size: 0.95em; }
+header { text-align: center; margin-bottom: 10pt; }
+h1.title { font-size: 16.5pt; line-height: 1.2; margin: 0 0 8pt; font-weight: bold; }
+.authors { font-size: 10.5pt; margin-bottom: 2pt; }
+.affil { font-size: 9pt; color: #333; }
+.abstract { width: 86%; margin: 10pt auto 12pt; text-align: justify; font-size: 9.2pt; }
+.abstract h2 { text-align: center; font-size: 10.5pt; margin: 0 0 4pt; }
+.cols { column-count: 2; column-gap: 7mm; text-align: justify; hyphens: auto; }
+h2 { font-size: 11pt; margin: 11pt 0 4pt; break-after: avoid; }
+h3 { font-size: 9.8pt; margin: 8pt 0 3pt; break-after: avoid; }
+p { margin: 0 0 5pt; }
+p + p { text-indent: 0; }
+ul, ol { margin: 0 0 5pt; padding-left: 13pt; }
+li { margin-bottom: 1.5pt; }
+code, .mono { font-family: Consolas, "Courier New", monospace; font-size: 0.88em; }
+figure { margin: 6pt 0 8pt; break-inside: avoid; }
+figure.wide { column-span: all; }
+figure img { width: 100%; }
+figcaption { font-size: 8.6pt; margin-top: 3pt; text-align: justify; }
+figcaption b, .tcap b { font-weight: bold; }
+.tcap { font-size: 8.6pt; margin: 6pt 0 3pt; text-align: justify; break-after: avoid; }
+table.bt { border-collapse: collapse; width: 100%; font-size: 8.4pt; margin-bottom: 8pt; break-inside: avoid; }
+table.bt th, table.bt td { padding: 1.6pt 4pt; text-align: right; vertical-align: top; }
+table.bt th:first-child, table.bt td:first-child { text-align: left; }
+table.bt thead tr:first-child th { border-top: 1.4px solid #000; }
+table.bt thead tr:last-child th { border-bottom: 0.8px solid #000; }
+table.bt tbody tr:last-child td { border-bottom: 1.4px solid #000; }
+table.bt tr.mid td { border-top: 0.6px solid #000; }
+table.bt th { font-weight: bold; }
+.tblock { break-inside: avoid; }
+.tblock.wide { column-span: all; }
+.refs { font-size: 8.3pt; }
+.refs p { padding-left: 12pt; text-indent: -12pt; margin-bottom: 3pt; text-align: left; }
+.note { font-size: 8.4pt; color: #333; }
+.pagebreak { break-before: page; }
+.appendix h2 { column-span: none; }
+svg text { font-family: "Times New Roman", Times, serif; }
+</style>
+</head>
+<body>
+
+<header>
+<h1 class="title">Fine-Tuning a Local Typed-Decision Model to Read<br>Bangla Health Call-ins for Measles–Dengue Triage:<br>Code-Labelled Synthetic Training Calls and a Broadcast Test Set</h1>
+<div class="authors">Aalvee Aarham, Israt Jahan Arna, Noushin Anamika and Tanjila Broti</div>
+<div class="affil">Draft for supervisor review · 13 December 2026</div>
+</header>
+
+<section class="abstract">
+<h2>Abstract</h2>
+<p>Measles and dengue circulate together in Bangladesh, and both present with fever and rash; the national measles
+guideline lists dengue among the diseases that mimic measles. Yet the first action differs: a suspected measles case
+must be notified and isolated for at least four days after the rash appears, while dengue is triaged by warning signs
+into home care, in-hospital care or emergency management. A health worker taking a phone call must therefore know,
+finding by finding, what the caller said (is there a rash, a cough, red eyes; how many days of fever; does the child
+drink?) before rules can separate the two diseases and set the urgency. We split these steps. Code applies the triage
+rules, which we are transcribing from WHO and Bangladesh guidelines for later clinician review; this paper evaluates
+the reading step. We ask whether a <i>typed-decision model</i>, a non-generative encoder that answers each fixed
+question with a probability for each allowed option and writes no free text, can do this reading locally for
+Bangla, including Banglish, code-mixed speech and regional dialects. No clinician and no labelled real calls were
+available, so we fine-tune Laya (322M parameters) only on synthetic calls whose labels are fixed by code: 6,000
+template calls and 1,626 calls written by an LLM to a code-sampled specification, kept only if code checks and two
+judge models recover every label. Two further rounds of generated calls target the <i>kinds</i> of error the model
+made on development calls, without using any real-call text. For evaluation we built a pipeline that finds Bengali
+TV and radio health phone-in shows on YouTube, transcribes them with YouTube captions or Gemini, and cuts out the
+callers' segments; it yielded 354 calls from 43 channels in Bangladesh and Kolkata, which we de-identify, split by
+channel and label by majority vote of three LLMs. On the 110 test calls our final model, trained with added noisy
+transcription copies, reaches a macro-F1 of 0.833 [95% CI 0.747, 0.897], up from 0.205 zero-shot and above a lexical
+baseline (0.713) and three of four hosted general LLMs. The hosted typed-decision model Jev scores 0.906, but with 110
+calls the paired difference is not significant (Laya − Jev = −0.073 [−0.165, +0.008]). Under simulated speech-recognition noise our
+model loses only 0.008, against 0.062 for Jev. Laya finds nearly as many present findings as Jev (148 against 151 of
+169); most of its remaining errors are findings invented for things never mentioned. It reads a
+call in about 0.3 s on one T4 GPU with no per-call fee and no call text leaving the device, against $0.06–0.57 per
+1,000 calls for the hosted readers. To test typed-decision reading outside Bangla, we ran Jev on a published English
+benchmark of 3,085 excerpts from simulated doctor–patient interviews against keyword rules, supervised classifiers
+and nine LLMs. For whether any symptom is mentioned, Jev (F1 0.940) beats all nine LLMs (at most 0.881) and answers in a
+median 0.3 s against 1.2 s for Llama 3.3 70B, but a fine-tuned ClinicalBERT (0.981) and keyword rules (0.954) score
+higher. For which of 16 symptoms are mentioned, the benchmark counts denied symptoms as mentioned; asked the
+benchmark's "present" question, Jev scores 0.653, level with the LLMs, and asked whether each symptom is mentioned,
+0.969 against 0.940 for the rules. We release the code, the generated training calls and the de-identification
+protocol.</p>
+</section>
+
+<div class="cols">
+
+<h2>1&nbsp;&nbsp;Introduction</h2>
+<p><b>Fever with rash is a phone problem in Bengal.</b> Measles and dengue circulate together in Bangladesh and West
+Bengal (World Health Organization, 2026; Saha et al., 2014). Both present with fever and rash, and the national
+measles guideline lists dengue among the diseases mimicking measles (DGHS, 2026), yet the first action differs: a
+suspected measles case must be notified and isolated for at least four days after rash onset (DGHS, 2026), while
+dengue is triaged by warning signs into home care, in-hospital care or emergency management (DGHS, 2022). Telling
+the two apart, and spotting danger signs, starts with what the caller reports. Families often first describe the
+illness by phone:
+to hotlines, community health workers and TV or radio phone-in shows. These calls are in colloquial Bangla that
+mixes in English words, is sometimes written in Latin script (Banglish), and comes in strong regional dialects such
+as Chittagonian, Sylheti and Noakhali.</p>
+<p><b>We separate reading from deciding.</b> A model returns, for each of 23 findings, a distribution over
+<i>present</i>, <i>absent</i> and <i>not discussed</i>, plus verbatim number phrases; code turns these into triage
+decisions under fixed safety rules. The reader should run locally: calls describe a child's health, rural
+connectivity is unreliable, and a model that only reads is easier to audit than one that decides.</p>
+<p><b>Small encoders read Bangla symptoms poorly out of the box, and labelled calls do not exist.</b> Zero-shot Laya
+reaches a macro-F1 of 0.224 on our real development calls, far below a hand-written lexicon (0.745), and reads 32% of
+never-mentioned findings as denied. Real calls are few and sensitive, and no clinician was available to label them,
+so any training signal must come from text we can label by construction.</p>
+<p style="break-after: avoid"><b>Contributions.</b></p>
+<ol>
+<li><b>A local typed-decision reader for Bangla call-ins, fine-tuned without a single real call</b> (§3, §6).
+Fine-tuning lifts Laya from 0.205 to 0.833 macro-F1 on held-out real calls, past a lexical baseline and three of four
+hosted general LLMs, at no per-call fee and with no call text leaving the device. We report a learning curve over
+generated calls, a sweep of training configurations, three data rounds, a comparison with hosted readers on real
+calls and under simulated speech-recognition noise, and the cost of each reader.</li>
+<li><b>A synthetic training-call generation system whose labels are fixed by code</b> (§4). Code samples what each
+call must establish (findings, states, dialect, conversational pattern); an LLM writes the call; code checks and two
+judge models from other families discard calls whose labels a reader would not recover; later rounds turn the
+error kinds seen on development calls into new patterns. It produced 1,626 calls for $15.80 and is covered by the
+project's unit tests.</li>
+<li><b>A broadcast call-in collection pipeline and de-identified test set</b> (§5). The pipeline searches YouTube for
+Bengali TV and radio health phone-in shows, transcribes them from YouTube captions or with Gemini, and locates the
+callers' segments with an LLM and automatic transcript checks: 4,544 candidate videos gave 354 calls from 226
+videos. The calls are de-identified by a written six-layer protocol, split by channel and labelled by three LLMs.</li>
+<li><b>Typed-decision reading against rules, supervised ML and LLMs on a public English benchmark</b> (§6.7). We add
+rule-based, TF-IDF and ClinicalBERT baselines to a symptom-detection benchmark that reports only LLM results,
+and show that its labels mark symptoms as <i>mentioned</i>, denials included, which changes the ranking of methods.</li>
+</ol>
+<p>We know of no earlier study of a local typed-decision reader for Bangla health call-ins with dialect coverage, but we did
+not run a systematic literature search.</p>
+
+<h2>2&nbsp;&nbsp;Related Work</h2>
+<p><b>Bangla language resources.</b> BanglaBERT established pretrained encoders and benchmarks for Bangla
+understanding (Bhattacharjee et al., 2022), and recent work benchmarks Sylheti and Chittagonian translation on health
+questions (Mahjabin et al., 2025). Bangla speech recognition remains error-prone on low-resource speech (Ridoy et al.,
+2025; Mridha et al., 2021), which matters because real calls reach any reader as machine transcripts. Code-switched
+input, where a speaker changes language within a sentence, is a known difficulty with its own benchmarks (Khanuja et
+al., 2020); our calls mix Bangla with English words and Latin-script Bangla.</p>
+<p><b>Symptoms and their status from conversations.</b> The closest task is extracting symptoms and their status
+from doctor–patient conversations (Du et al., 2019), in English and with human labels. We read 23 fixed findings in
+Bangla call-ins with no human labels. A recent public benchmark labels 16 symptoms in 3,085 excerpts of 264 simulated
+interviews and reports nine LLMs, but no rule-based or supervised baseline (Davis et al., 2026); we add these in §6.7.</p>
+<p><b>Generated training data and LLM judges.</b> LLMs can replace part of human labelling (Wang et al., 2021) and
+can write whole labelled datasets for training smaller models (Schick and Schütze, 2021); labels can also come from
+code rather than people (Ratner et al., 2017). LLM judges agree well with people on many tasks but share biases with
+the models they judge (Zheng et al., 2023). We reduce the shared-bias risk by asking judges from two other model
+families and requiring both to agree with the specification.</p>
+<p><b>Rounds and templates.</b> Adversarial NLI and Dynabench collect data in successive rounds with a model in the
+loop, so that each round targets what the current model gets wrong (Nie et al., 2020; Kiela et al., 2021). Our data
+rounds follow this idea with an LLM writer in place of human writers. CheckList builds test cases from templates and
+lexicons, including negation tests (Ribeiro et al., 2020); our template calls and probe sets work the same way.</p>
+<p><b>Encoders versus generative LLMs for extraction.</b> For biomedical entity recognition, fine-tuned encoders
+remain competitive with much larger generative models (Obeidat et al., 2025); ClinicalBERT adapts BERT to clinical
+notes (Alsentzer et al., 2019). Our reader is a typed-decision model
+built on the mmBERT encoder (Marone et al., 2025; Convai Innovations, 2026).</p>
+<p><b>Negation and de-identification.</b> Negated findings are a classic failure of clinical text processing
+(NegEx; Chapman et al., 2001), and ConText extends it to conditions that are hypothetical or experienced by
+someone other than the patient (Harkema et al., 2009); medspaCy implements both in Python (Eyre et al., 2021), both of which cause errors in our calls (§7); our lexicon scopes negation by
+clause. De-identification of clinical notes is well
+studied (Dernoncourt et al., 2016); we apply a layered protocol to conversational transcripts.</p>
+<p><b>Robustness to recognition errors.</b> Training dialogue models on noisy copies of clean text improves
+robustness to speech-recognition errors (Wang et al., 2020). Speaker-diarization errors on one-channel recordings
+are frequent even for commercial transcribers (Wang et al., 2023).</p>
+
+<h2>3&nbsp;&nbsp;Task and System</h2>
+<p><b>Task.</b> The input is a call as a sequence of turns, each tagged HW (the health worker, or the show's side)
+or CG (the caller). The output, for each of 23 findings, is a distribution over present, absent and not discussed
+<i>for the patient</i>, the person the caller asks about. Four quantities are read as verbatim number phrases (age,
+days of fever, measles-rubella vaccine doses, breathing rate) and parsed by code. The findings cover fever–rash
+triage signs: rash, eye and mouth signs, breathing, dehydration, bleeding, lethargy and measles contact.</p>
+<p><b>Laya.</b> A non-autoregressive typed-decision model: it answers typed questions about a text state with
+calibrated option probabilities. Unlike a generative LLM it writes no text, so it cannot produce an answer outside
+the listed options; here each finding is one question with the options present, absent and not discussed. We use the <code>multilingual</code> checkpoint of <code>convaiinnovations/laya</code>
+(Convai Innovations, 2026; mmBERT-base encoder, Marone et al., 2025; 321.9M parameters). Its state window is about 768
+tokens; longer states are truncated from the left.</p>
+<p><b>Language layer and smart reader.</b> The layer is a transparent, hand-written lexicon of Bangla, Banglish
+and dialect cue words for each finding, with spelling folds, inflection-tolerant matching, clause-scoped negation,
+hedges, and yes/no answers linked to the preceding question. Used alone it is our <i>lexical baseline</i>.
+The <i>smart</i> reader (suffix <code>-smart</code>) skips the model when there is no evidence and the finding was
+not asked about, shows the model only the evidence turns, averages over rotations of the option order, and pools
+the model's distribution with the layer's. The plain reader (<code>laya-ft</code>) reads the whole call.</p>
+<p><b>Fine-tuning.</b> Soft cross-entropy; mixed precision; batch 8 with gradient accumulation 4; encoder learning
+rate 2.5e-5, head 1e-4; 2 epochs; best epoch by development NLL and one fitted temperature. Training items come in
+both reader formats with randomised option order. Each model is trained with 3 seeds and the seeds' probabilities
+are averaged, because fine-tuning results vary with the seed (Reimers and Gurevych, 2017; Dodge et al., 2020); the
+temperature is fitted as in Guo et al. (2017).</p>
+<p><b>From findings to triage.</b> Code turns the findings into a measles-isolation flag and one of three urgency
+levels (go now, facility within 24 h, home care with call-back) by monotone rules: a rule can only raise urgency.
+The current 17 rules are engineering placeholders. We compared each with the WHO IMCI chart booklet (World Health
+Organization, 2014) and the Bangladesh DGHS measles (DGHS, 2026) and dengue (DGHS, 2022) guidelines: 8 match a
+published rule, 6 match in part, and 3 are weaker than the guideline (<code>docs/guideline_sources.md</code>). None of
+these guidelines has a phone version, and no clinician has reviewed the rules, so this paper evaluates the reading step
+only.</p>
+
+<h2>4&nbsp;&nbsp;Training Data</h2>
+<figure class="wide">
+<svg viewBox="0 0 1000 150" width="100%" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#222"/></marker></defs>
+<g font-size="14" text-anchor="middle">
+<rect x="5" y="30" width="150" height="62" rx="6" fill="#eef3fb" stroke="#335"/>
+<text x="80" y="54">Specification</text><text x="80" y="72" font-size="11.5">code samples findings,</text><text x="80" y="86" font-size="11.5">states, dialect, pattern</text>
+<rect x="190" y="30" width="140" height="62" rx="6" fill="#eef3fb" stroke="#335"/>
+<text x="260" y="54">LLM writes call</text><text x="260" y="72" font-size="11.5">gpt-4.1-mini, JSON</text><text x="260" y="86" font-size="11.5">turns + evidence links</text>
+<rect x="365" y="30" width="140" height="62" rx="6" fill="#eef3fb" stroke="#335"/>
+<text x="435" y="54">Code checks</text><text x="435" y="72" font-size="11.5">evidence, states,</text><text x="435" y="86" font-size="11.5">lexicon, quantities</text>
+<rect x="540" y="30" width="140" height="62" rx="6" fill="#fdf3e6" stroke="#653"/>
+<text x="610" y="54">Judge 1</text><text x="610" y="72" font-size="11.5">Gemini Flash Lite /</text><text x="610" y="86" font-size="11.5">Llama 3.3 70B: 23/23</text>
+<rect x="715" y="30" width="130" height="62" rx="6" fill="#fdf3e6" stroke="#653"/>
+<text x="780" y="54">Judge 2</text><text x="780" y="72" font-size="11.5">gpt-oss-120b:</text><text x="780" y="86" font-size="11.5">23/23 again</text>
+<rect x="880" y="30" width="115" height="62" rx="6" fill="#e9f6ec" stroke="#353"/>
+<text x="937" y="54">Pool</text><text x="937" y="72" font-size="11.5">+ noisy copies</text><text x="937" y="86" font-size="11.5">→ fine-tune</text>
+<path d="M155,61 L188,61" stroke="#222" marker-end="url(#ar)"/><path d="M330,61 L363,61" stroke="#222" marker-end="url(#ar)"/>
+<path d="M505,61 L538,61" stroke="#222" marker-end="url(#ar)"/><path d="M680,61 L713,61" stroke="#222" marker-end="url(#ar)"/>
+<path d="M845,61 L878,61" stroke="#222" marker-end="url(#ar)"/>
+<path d="M610,96 L610,128 L80,128 L80,96" fill="none" stroke="#777" stroke-dasharray="5,4" marker-end="url(#ar)"/>
+<text x="345" y="145" font-size="12" fill="#444">rounds 2–3: error kinds seen on the dev splits become new patterns (no real-call text)</text>
+</g></svg>
+<figcaption><b>Figure 1.</b> Training-call generator. Code fixes what each call must establish, so labels are known by
+construction; a call survives only if code checks and two judges from other model families all recover its 23
+findings. Rounds 2 and 3 add patterns aimed at the error kinds of the previous model on the development splits.</figcaption>
+</figure>
+
+<h3>4.1&nbsp;&nbsp;Template calls</h3>
+<p>A hand-written template grammar (sentence frames filled from phrase lists) writes 6,000 training calls (31,949 training items, one per finding question; with the LLM-written calls and their noisy copies the final model sees 56,472 items) with phrase lists split so that held-out phrasings appear only in the test
+split. They teach the output format and the finding inventory, but not real conversational Bangla.</p>
+
+<h3>4.2&nbsp;&nbsp;LLM-written calls</h3>
+<p><b>Specification by code.</b> For each call, code samples a variety (20 slots cycled over 10: standard Bangladeshi,
+code-mixed, Banglish, Kolkata, and the Chittagonian, Sylheti, Noakhali, Barishal, Mymensingh and Rajshahi dialects),
+a pattern (plain, negation, correction, sibling distractor, numbers, hedge), findings and states (least-used cells
+first), caller and patient, and the call's shape.</p>
+<p><b>Writing and checks.</b> gpt-4.1-mini (Azure) writes the call under a strict JSON schema of turns plus evidence
+links (finding, turn, state). Code discards a call unless every link points at a caller answer, every finding ends in
+its specified state, a specified correction actually happens, no unlisted finding is mentioned (judged by the
+lexicon), and quantities parse.</p>
+<p><b>Two judges.</b> Judge 1, from another family, reads the call without its specification and states all 23
+findings; the call is kept only if all 23 match. It was Gemini Flash Lite (free tier, synthetic text only) until
+its daily limit, then Llama 3.3 70B. Judge 2, gpt-oss-120b, re-reads the survivors with the same rule. In a 20-call
+check judge 2 caught a call labelled "measles contact: absent" that only discussed dengue contact, and an unlisted
+runny nose, both passed by judge 1. A judge that disagrees with the specification only discards a call; a wrong
+label survives only if both judges make the same mistake as the specification.</p>
+
+<div class="tblock wide">
+<div class="tcap"><b>Table 1.</b> Generated calls per round. Source: <code>data/train_bn/manifest*.json</code>.</div>
+<table class="bt">
+<thead><tr><th>Round</th><th>Attempts</th><th>Checks</th><th>Judge 1</th><th>Judge 2 (train/dev)</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>1: general</td><td>4,913</td><td>2,124</td><td>971</td><td>800 (727/73)</td><td>$8.04</td></tr>
+<tr><td>2: dev-B errors</td><td>1,999</td><td>911</td><td>267</td><td>199 (179/20)</td><td>$1.97</td></tr>
+<tr><td>3: broadcast style</td><td>2,600</td><td>1,367</td><td>753</td><td>627 (554/73)</td><td>$5.79</td></tr>
+<tr class="mid"><td>Total</td><td>9,512</td><td>4,402</td><td>1,991</td><td>1,626 (1,460/166)</td><td>$15.80</td></tr>
+</tbody></table>
+</div>
+
+<p>Round 1's pool covers all ten varieties (Bangladeshi colloquial 258, Banglish 133, code-mixed 88, Kolkata 80,
+six dialects 36–54 each) and all patterns (hedge 186, correction 180, negation 151, plain 150, numbers 99, sibling
+distractor 34).</p>
+
+<h3>4.3&nbsp;&nbsp;Error-driven rounds</h3>
+<p><b>What a round is.</b> One round is one cycle: generate calls, train three seeds on them, choose the model by
+the dev-B rule (§6), read that model's errors on the development splits, and write new patterns for the next round.
+Round 1 used general patterns; rounds 2 and 3 were built from the errors of the round before.</p>
+<p><b>Only error kinds cross over.</b> After each model choice we read the model's errors on the development splits
+and wrote new patterns for the largest error groups. No real-call text reached the generator, the training files or
+the lexicon, and the test split was never read.</p>
+<p><b>Round 2</b> (from dev-B errors) adds host advice (the doctor lists warning signs in general, which stay not
+discussed), unanswered questions, another person's symptom, paraphrase without the finding's name, and near misses
+(e.g. shivering with chills, not convulsions).</p>
+<p><b>Round 3</b> (from both dev splits; 262 errors of the plain reader, of which 153 invented present) imitates
+broadcast calls: half of the patients are adults; long caller monologues with medicines, test results and older
+illnesses; a present finding said with a negative verb ("it is not going away"), which the previous model read as
+absent; cough and runny nose named together in one everyday compound; general questions whose findings stay not
+discussed; one blanket "none of these" denial; and new near misses (body aches, burning urine, gas without pain,
+loss of taste, a platelet count, weakness while talking, fever in the neighbourhood). Every round-3 call carries two
+to four broadcast details such as a greeting, "turn down your TV" or a medicine brand.</p>
+
+<h3>4.4&nbsp;&nbsp;Noisy transcription copies</h3>
+<p>Following Wang et al. (2020), we keep each clean training call and add two noisy copies at a word-error rate drawn
+from 5%, 10% and 20% (2,920 copies of 1,460 calls). Word errors swap letters that sound alike (aspirated against
+unaspirated and voiced against voiceless consonants, dropped hasanta and visarga; the pairs are our choice), and
+merge, split, repeat or drop words. Turn errors follow the diarization errors reported by Wang et al. (2023): two
+turns merged, a wrong speaker tag, and a symptom-free fragment of another generated call inserted as background
+speech. The confusion table is disjoint from the one behind our <code>asr-0.15</code> evaluation condition, so that
+condition stays an unseen noise type. This arm, round 3 with noisy copies, is our final model; §6.3 gives the order of events.</p>
+
+<h2>5&nbsp;&nbsp;Evaluation Data</h2>
+<h3>5.1&nbsp;&nbsp;Real call-ins</h3>
+<p><b>Collection pipeline.</b> A staged, restartable pipeline (discover, captions, transcribe, annotate, export)
+searches YouTube for Bengali TV and radio health phone-in shows. Videos without usable Bengali captions are
+transcribed by Gemini with time stamps. An LLM (Gemini, with Groq-hosted models as fallback) marks each caller's
+segment, from the first words of the caller to the start of the doctor's answer, and code keeps a segment only if the
+Bengali transcript names a symptom (a disease name alone does not count), is a live call rather than a viewer's
+message read out by the host, and is in Bengali script. Recovered, past and chronic illnesses are rejected. Of 4,544
+candidate videos, 2,220 were annotated and 226 contained at least one usable call.</p>
+<p>The result is 354 phone-in segments from 43 public TV and radio channels (Bangladesh 199, Kolkata 155; 4.68 h,
+median 38 s): seasonal fever 209, other fever 88, dengue 51, measles 6. Transcripts come from Gemini transcription
+(331) and YouTube captions (23). Real calls are never training data.</p>
+<p><b>De-identification</b> has six layers (<code>docs/DEIDENTIFICATION.md</code>): dropping identifying fields;
+replacing the record's own caller name and location; self-introduction rules and phone numbers; spreading each
+detected name to every mention; a paid-LLM name-finder whose suggestions code verifies verbatim before replacing
+them locally; and a manual check, not yet done. Symptom words, durations and numbers are protected. The local
+layers made 851 replacements and the name-finder 160. One early step sent partially de-identified text to the same
+paid API; it is recorded in the protocol's incident log and the pipeline was re-run from the raw source.</p>
+<p><b>Turns.</b> gpt-4.1-mini placed turn boundaries and HW/CG tags on de-identified text. A split was accepted only
+if its joined turns equal the input once whitespace is removed: 344 of 354 calls passed. Speaker tags were not
+verified.</p>
+
+<div class="tblock">
+<div class="tcap"><b>Table 2.</b> Splits by channel; no show appears in two splits.</div>
+<table class="bt">
+<thead><tr><th>Split</th><th>Calls (with turns)</th><th>Stated labels</th><th>Contents and use</th></tr></thead>
+<tbody>
+<tr><td style="white-space:nowrap">dev-A</td><td>120 (119)</td><td>184</td><td>DD Bangla, Kolkata; analysis</td></tr>
+<tr><td style="white-space:nowrap">dev-B</td><td>120 (115)</td><td>226</td><td>Bangladeshi channels; model choice</td></tr>
+<tr><td>test</td><td>114 (110)</td><td>189</td><td>all others (79 BD, 35 Kolkata); run once</td></tr>
+</tbody></table>
+</div>
+
+<p><b>Why three splits.</b> A score on data used to choose a model is optimistically biased (Cawley and Talbot,
+2010), so each split has one job: dev-B chooses the model, dev-A breaks ties and is used for error analysis, and the
+test split is read once, after the choice. We split by channel rather than at random because random splits also
+overestimate performance (Søgaard et al., 2021): calls from one show share hosts, audio and phrasing, so a held-out
+show is closer to deployment on calls the model has never heard.</p>
+
+<p><b>Labels.</b> Three LLMs label every call from de-identified text (gpt-4.1-mini, Llama 3.3 70B, gpt-oss-120b,
+all on Azure); each cell takes the majority. All three agree on 86.3% of cells and two of three on 13.6%; 14 cells
+(0.2%) have no majority and are left unscored. Llama 3.3 and gpt-oss-120b agree on 0.974 of cells, gpt-4.1-mini with
+either on about 0.87, so the writer of the training calls is usually the one outvoted. No labeller is run as a
+reader. Real calls mention few findings (most are fever and dengue questions), so about 91% of cells are not
+discussed.</p>
+
+<h3>5.2&nbsp;&nbsp;Synthetic sets</h3>
+<p>We also report a template test split with held-out phrasings; <code>gen-dev</code>, the 73 development calls of
+the round-1 pool; and probe sets of hand-written cases, of which probe v3 (50 stated findings) was held out and run
+once. A simulated speech-recognition condition, <code>asr-0.15</code>, applies confusions, dropped characters and
+dropped words at a 15% word rate.</p>
+
+<h2>6&nbsp;&nbsp;Experiments</h2>
+<p><b>Readers.</b> The lexical layer alone; zero-shot Laya; fine-tuned Laya with and without the layer; Jev, a hosted
+typed-decision model (spend capped at $1), with and without the layer; and four hosted general LLMs reading each call
+once with the labelling prompt and schema: Phi-4 (Azure), Claude Haiku 5.5, Qwen4 35B-A3B and DeepSeek V4.1 Flash
+with reasoning off (OpenRouter).</p>
+<p><b>Metric.</b> Every (call, finding) cell is pooled into one 3×3 confusion matrix; F1 is computed for present,
+absent and not discussed and averaged with equal weight. Because not discussed dominates, plain accuracy would hide
+missed and invented findings. We also report accuracy on stated findings, the false-absent rate (not discussed read
+as absent) and the missed-present rate. 95% CIs come from a call-level paired bootstrap with 2,000 resamples
+(Koehn, 2004; Berg-Kirkpatrick et al., 2012): calls are resampled with replacement, both readers are scored on each
+resample, and the 2.5th and 97.5th percentiles of the difference give the interval. Our macro-F1 is the mean of the
+per-class F1 scores, one of the two formulas in use (Opitz and Burst, 2019).</p>
+<p><b>Procedure.</b> All choices were made on dev-B by a rule fixed in advance: take each training configuration's better arm (with or
+without the layer, 3 seeds averaged); the highest wins, and if two are within 0.005 the one better on dev-A wins.
+Both arms of the winner then read the test split and probe v3 once.</p>
+
+<h3>6.1&nbsp;&nbsp;Main comparison on the real test split</h3>
+<figure>
+<img src="../figures/test_results.png" alt="Test results">
+<figcaption><b>Figure 2.</b> Macro-F1 on the 110 real test calls (clean transcripts), with 95% call-level bootstrap
+CIs. Blue: our fine-tuned readers (final model: 2 seeds averaged; round 3 without noisy copies, tested first:
+3 seeds). The three labelling LLMs are not run as readers.</figcaption>
+</figure>
+<div class="tblock wide">
+<div class="tcap"><b>Table 3.</b> Real test split, read once. Paired difference against Jev by call-level bootstrap
+(B = 2,000). FA: false-absent rate; MP: missed-present rate. Hosted LLMs were run on clean text only.
+Laya final: round 3 with noisy copies (2 seeds); r3: round 3 without them, tested first (3 seeds). Sources:
+<code>runs/final-table-real-test.md</code>, <code>runs/final-table-real-test-r3n.md</code>.</div>
+<table class="bt">
+<thead><tr><th>Reader</th><th>Macro-F1 [95% CI]</th><th>Acc. st.</th><th>FA</th><th>MP</th><th>vs Jev</th></tr></thead>
+<tbody>
+<tr><td colspan="6"><i>Clean transcripts</i></td></tr>
+<tr><td>Jev</td><td>0.906 [0.855, 0.941]</td><td>0.899</td><td>0.002</td><td>0.107</td><td>—</td></tr>
+<tr><td>DeepSeek V4.1 Flash</td><td>0.884 [0.796, 0.942]</td><td>0.884</td><td>0.000</td><td>0.083</td><td>−0.022</td></tr>
+<tr><td>Jev + layer</td><td>0.842 [0.761, 0.903]</td><td>0.831</td><td>0.000</td><td>0.136</td><td>−0.064</td></tr>
+<tr><td><b>Laya final (ours)</b></td><td><b>0.833 [0.747, 0.897]</b></td><td>0.847</td><td>0.001</td><td>0.124</td><td>−0.073</td></tr>
+<tr><td>Laya r3, tested first</td><td>0.825 [0.750, 0.881]</td><td>0.868</td><td>0.002</td><td>0.112</td><td>−0.080*</td></tr>
+<tr><td>Qwen4 35B-A3B</td><td>0.794 [0.699, 0.918]</td><td>0.862</td><td>0.010</td><td>0.125</td><td>−0.119</td></tr>
+<tr><td>Phi-4</td><td>0.780 [0.707, 0.843]</td><td>0.820</td><td>0.003</td><td>0.154</td><td>−0.126*</td></tr>
+<tr><td>Laya final + layer</td><td>0.773 [0.689, 0.847]</td><td>0.794</td><td>0.000</td><td>0.166</td><td>−0.133*</td></tr>
+<tr><td>Claude Haiku 5.5</td><td>0.734 [0.670, 0.861]</td><td>0.852</td><td>0.019</td><td>0.130</td><td>−0.172*</td></tr>
+<tr><td>Laya r3 + layer</td><td>0.730 [0.656, 0.803]</td><td>0.772</td><td>0.001</td><td>0.178</td><td>−0.176*</td></tr>
+<tr><td>Lexical layer</td><td>0.713 [0.642, 0.782]</td><td>0.741</td><td>0.000</td><td>0.213</td><td>−0.193*</td></tr>
+<tr><td>Laya zero-shot</td><td>0.205 [0.181, 0.227]</td><td>0.376</td><td>0.304</td><td>0.598</td><td>−0.701*</td></tr>
+<tr class="mid"><td colspan="6"><i>Simulated recognition noise (asr-0.15)</i></td></tr>
+<tr><td>Jev</td><td>0.844 [0.780, 0.893]</td><td>0.868</td><td>0.003</td><td>0.130</td><td>—</td></tr>
+<tr><td>Jev + layer</td><td>0.840 [0.753, 0.908]</td><td>0.825</td><td>0.000</td><td>0.142</td><td>−0.005</td></tr>
+<tr><td><b>Laya final (ours)</b></td><td><b>0.825 [0.743, 0.887]</b></td><td>0.825</td><td>0.001</td><td>0.154</td><td>−0.020</td></tr>
+<tr><td>Laya r3, tested first</td><td>0.794 [0.715, 0.857]</td><td>0.831</td><td>0.003</td><td>0.148</td><td>−0.050</td></tr>
+<tr><td>Laya final + layer</td><td>0.786 [0.700, 0.862]</td><td>0.794</td><td>0.000</td><td>0.172</td><td>−0.058</td></tr>
+<tr><td>Laya r3 + layer</td><td>0.773 [0.690, 0.846]</td><td>0.788</td><td>0.000</td><td>0.172</td><td>−0.072</td></tr>
+<tr><td>Lexical layer</td><td>0.742 [0.670, 0.806]</td><td>0.746</td><td>0.000</td><td>0.213</td><td>−0.102*</td></tr>
+<tr><td>Laya zero-shot</td><td>0.179 [0.155, 0.201]</td><td>0.519</td><td>0.231</td><td>0.438</td><td>−0.666*</td></tr>
+</tbody></table>
+<div class="note">* 95% CI of the paired difference excludes zero.</div>
+</div>
+<p><b>Fine-tuning turns an unusable reader into a competitive one.</b> Laya rises from 0.205 zero-shot to 0.833,
+ahead of the lexical layer it was meant to replace (+0.119 [+0.047, +0.196], paired) and of three of four hosted
+general LLMs (Qwen4, Phi-4, Claude Haiku; DeepSeek is ahead at 0.884). Jev scores 0.073 higher, but with 110 calls the
+paired CI includes zero. As on dev, the final model is better without the layer than with it (0.773; −0.060
+[−0.137, +0.002]). Noisy copies helped on test as on dev: on matched seeds the final model leads round 3 without
+them by +0.057 [+0.007, +0.107] (§6.3).</p>
+<p><b>Laya's gap to Jev is mostly invented findings.</b> Of 169 present cells Laya finds 148 and Jev 151; of 20
+absent cells, 12 and 19. In the 2,334 not-discussed cells Laya reads 25 as present, Jev 10. Under simulated
+recognition noise the final model loses 0.008, round 3 without noisy copies 0.031 and Jev 0.062, so the gap shrinks
+to −0.020 [−0.103, +0.058].</p>
+<p><b>Held-out probe v3</b> (50 stated findings, hand-written) is close to the ceiling for every reader: Laya final 0.957,
+round 3 without noisy copies 0.943 plain and 0.946 with the layer, Jev 0.901 and 0.974, lexical 0.952; with noise, Laya 0.921 and Jev 0.833. Small
+hand-written probes do not separate readers that real calls separate.</p>
+
+<h3>6.2&nbsp;&nbsp;How many generated calls?</h3>
+<figure>
+<img src="../figures/curve.png" alt="Learning curve">
+<figcaption><b>Figure 3.</b> Macro-F1 against the number of round-1 generated calls added to all template calls;
+mean over 3 seeds with min–max bars. Left: gen-dev (73 LLM-written calls). Right: real dev-B (115 calls), Jev dotted.</figcaption>
+</figure>
+<div class="tblock">
+<div class="tcap"><b>Table 4.</b> Learning curve, per-seed mean macro-F1.</div>
+<table class="bt">
+<thead><tr><th>Generated calls</th><th>0</th><th>250</th><th>500</th><th>727</th></tr></thead>
+<tbody>
+<tr><td>gen-dev, plain</td><td>0.634</td><td>0.859</td><td>0.893</td><td>0.899</td></tr>
+<tr><td>gen-dev, layer</td><td>0.805</td><td>0.803</td><td>0.806</td><td>0.803</td></tr>
+<tr><td>dev-B, plain</td><td>0.579</td><td>0.694</td><td>0.697</td><td>0.714</td></tr>
+<tr><td>dev-B, layer</td><td>0.777</td><td>0.781</td><td>0.774</td><td>0.786</td></tr>
+</tbody></table>
+</div>
+<p><b>Generated calls make the plain reader usable; the first 250 do most of the work.</b> On dev-B they raise
+macro-F1 from 0.579 to 0.714. Doubling from 250 to 500 calls gains under one point, which met our stopping rule.
+With the layer, size barely matters (0.774–0.786), because the layer's gate already removes most invented findings,
+which is what the generated calls mainly fix. Averaging the 3 seeds' probabilities helps the plain reader (0.757
+against a per-seed mean of 0.714 at 727 calls).</p>
+
+<h3>6.3&nbsp;&nbsp;Training configurations and data rounds</h3>
+<p><b>Training configurations do not separate on real calls.</b> Eight configurations, each changing one setting (learning rates, epochs, format share,
+template count; Appendix A), span 0.870–0.922 on gen-dev, but on dev-B every configuration lies between 0.777 and 0.787 with
+the layer, and the gen-dev winner is not the best on real calls. Rankings on LLM-written calls did not transfer to
+broadcast calls, so we kept the base configuration on all round-1 calls (<i>round-1 model</i>).</p>
+<p><b>Round 2 tied; round 3 won.</b> Round 2 cut invented findings (66 instead of 93) but lost 19 true present ones,
+and tied with the layer (0.788 against 0.787, +0.001 [−0.001, +0.004]). Round 3 reached 0.798 without the layer, +0.011
+over the round-1 model's best arm and above the 0.005 margin, and also led on dev-A (0.696 against 0.677), so it was
+chosen and tested first. Its gain is almost entirely fewer invented findings (Table 5): invented convulsions fell from
+25 to 3, measles contact from 8 to 2 and inability to drink from 7 to 4, while abdominal pain barely moved (18 against
+20). These dev gains are optimistic, since rounds 2 and 3 were designed from the dev splits' error kinds. </p>
+<p><b>Noisy copies: the final model.</b> A fourth arm, round 3 with the noisy copies of §4.4, was still training
+when the test split was first read, so it was removed from the choice and round 3 was tested (0.825). The arm then
+finished with two seeds (the third stopped at the end of training, with no error logged). Applying the
+pre-registered dev-B rule to it selects it (0.810 against 0.771 for round 3 on the same two seeds, +0.039 [+0.009,
++0.071]; dev-A 0.676 against 0.669), so it is our <b>final model</b>; its single test run gives 0.833. Its test
+score played no part in the choice. Round 3's own 2-seed average on test is 0.776 against its 3-seed 0.825, so we
+compare the two arms only on matched seeds: +0.057 [+0.007, +0.107] clean and +0.044 [+0.009, +0.087] under
+simulated noise.</p>
+
+<div class="tblock">
+<div class="tcap"><b>Table 5.</b> Round-1 and round-3 models on real dev-B (3 seeds averaged). Present: true present of
+195; absent: true absent of 31; invented: present read in the 2,415 not-discussed cells.</div>
+<table class="bt">
+<thead><tr><th>Reader</th><th>Macro-F1</th><th>Acc. stated</th><th>Present</th><th>Absent</th><th>Invented</th></tr></thead>
+<tbody>
+<tr><td>Round 1, plain</td><td>0.757</td><td>0.796</td><td>157</td><td>23</td><td>93</td></tr>
+<tr><td>Round 1, layer</td><td>0.787</td><td>0.659</td><td>132</td><td>17</td><td>16</td></tr>
+<tr><td><b>Round 3, plain</b></td><td><b>0.798</b></td><td>0.788</td><td>156</td><td>22</td><td>50</td></tr>
+<tr><td>Round 3, layer</td><td>0.781</td><td>0.659</td><td>133</td><td>16</td><td>18</td></tr>
+<tr class="mid"><td>Jev</td><td>0.852</td><td>0.823</td><td>160</td><td>26</td><td>10</td></tr>
+</tbody></table>
+</div>
+
+<h3>6.4&nbsp;&nbsp;The language layer and hosted LLMs</h3>
+<p><b>The layer trades recall for precision.</b> For the template-only model on dev-B the layer raises macro-F1 from
+0.583 to 0.793, because the model alone reads 204 never-mentioned findings as present and the layer's gate cuts these
+to 16, at the cost of 31 of 195 real present findings, all without lexicon evidence. Letting confident model
+decisions through the gate brings back 4 to 6 false present for each true one, and a present-confidence threshold
+lowered dev macro-F1 at every value tried, so neither is used. As the generated calls removed invented findings, the
+layer's advantage shrank and reversed: the final model is better without it.</p>
+
+<div class="tblock">
+<div class="tcap"><b>Table 6.</b> Hosted readers on the development splits (macro-F1 / accuracy on stated findings).</div>
+<table class="bt">
+<thead><tr><th>Reader</th><th>dev-B</th><th>dev-A</th></tr></thead>
+<tbody>
+<tr><td>Qwen4 35B-A3B</td><td>0.893 / 0.777</td><td>0.912 / 0.836</td></tr>
+<tr><td>DeepSeek V4.1 Flash</td><td>0.880 / 0.788</td><td>0.915 / 0.853</td></tr>
+<tr><td>Jev</td><td>0.852 / 0.823</td><td>0.834 / 0.897</td></tr>
+<tr><td>Phi-4</td><td>0.823 / 0.774</td><td>0.745 / 0.815</td></tr>
+<tr><td>Claude Haiku 5.5</td><td>0.740 / 0.765</td><td>0.766 / 0.799</td></tr>
+<tr class="mid"><td>Laya round 3, plain (3 seeds)</td><td>0.798 / 0.788</td><td>0.696 / 0.832</td></tr>
+<tr><td>Laya final, plain (2 seeds)</td><td>0.810 / 0.721</td><td>0.676 / 0.783</td></tr>
+</tbody></table>
+</div>
+<p><b>Hosted LLMs lead on not-discussed cells, Jev on stated findings.</b> Qwen4 reads only 5 of about 2,400
+not-discussed dev-B cells as present and 2 as absent (DeepSeek 7 and 3, Jev 10 and 15), but Jev is the most accurate
+on stated findings. Claude Haiku's score is mostly false absents (60) and Phi-4's invented findings (46). The general
+LLMs used the labellers' prompt and schema, which may favour them.</p>
+
+<h3>6.5&nbsp;&nbsp;Robustness</h3>
+<p><b>Kolkata and Bangladeshi calls.</b> On the test split the final model scores 0.782 on 76 Bangladeshi
+calls and 0.893 on 34 Kolkata calls; Jev 0.916 and 0.888, and the lexical layer 0.664 and 0.773
+(<code>runs/by-variant-real-test*.md</code>). Laya's whole gap to Jev is on Bangladeshi calls (0.134); on Kolkata calls
+the two are level. On dev-A (Kolkata channel only) the final model scores 0.676 against Jev's 0.834; the test result suggests that split's difficulty is partly a property of that one channel.
+Splits this small give wide intervals, so we do not rank regions.</p>
+<p><b>Dialects.</b> On gen-dev, 1 to 19 calls per variety are too few to rank dialects; the round-1 plain reader
+ranges from 0.880 (Barishal, 4 calls) to 0.958 (Mymensingh, 5), apart from a single Chittagonian call (0.556).</p>
+
+<h3>6.6&nbsp;&nbsp;Speed and cost</h3>
+<p><b>Laya runs locally at no per-call fee.</b> On a Kaggle T4 GPU, the median time per real test call for one seed
+of the final model is 321–325 ms for the plain reader (90th percentile 608–611 ms) and 82–86 ms with the layer, which
+skips findings no one mentioned. One seed thus needs about 5.4 GPU-minutes per 1,000 calls; averaging the two seeds
+doubles this. Jev on
+the same 110 calls took a median 368 ms per call over the network. CPU timing was not measured in this study.</p>
+
+<div class="tblock wide">
+<div class="tcap"><b>Table 7.</b> Reading cost. Macro-F1 on the real test split (Table 3). Jev: billed cost of the
+110 test calls. Hosted LLMs: logged tokens of all their dev and test calls times the listed price, not billed
+amounts; their latency was not measured. Source: <code>runs/cost-table.md</code>.</div>
+<table class="bt">
+<thead><tr><th>Reader</th><th>Runs on</th><th>Macro-F1</th><th>USD / 1k calls</th><th>Median ms</th></tr></thead>
+<tbody>
+<tr><td>Laya final (ours)</td><td>local T4</td><td>0.833</td><td>0</td><td>321–325</td></tr>
+<tr><td>Laya final + layer</td><td>local T4</td><td>0.773</td><td>0</td><td>82–86</td></tr>
+<tr><td>Lexical layer</td><td>local</td><td>0.713</td><td>0</td><td>20</td></tr>
+<tr class="mid"><td>Jev</td><td>hosted</td><td>0.906</td><td>0.157</td><td>368</td></tr>
+<tr><td>Jev + layer</td><td>hosted</td><td>0.842</td><td>0.055</td><td>395</td></tr>
+<tr><td>DeepSeek V4.1 Flash</td><td>OpenRouter</td><td>0.884</td><td>0.171</td><td>—</td></tr>
+<tr><td>Qwen4 35B-A3B</td><td>OpenRouter</td><td>0.794</td><td>0.133</td><td>—</td></tr>
+<tr><td>Phi-4</td><td>Azure</td><td>0.780</td><td>0.283</td><td>—</td></tr>
+<tr><td>Claude Haiku 5.5</td><td>OpenRouter</td><td>0.734</td><td>0.565</td><td>—</td></tr>
+</tbody></table>
+</div>
+
+<p><b>Money is not the main argument; privacy is.</b> Hosted readers cost $55–565 per million calls at these prices,
+which is small. Laya's advantage is that no call text leaves the device, it works offline, and it does not depend on
+a vendor's prices or model versions. Its costs are one-time: generating the training calls cost $15.80 (Table 1),
+de-identifying, turn-splitting and labelling the real calls about $3.11 of logged API use, and training the final
+model 2.60 T4 GPU-hours of training for its two finished seeds (76–80 min each; about 1.45 GPU-hours per seed
+including setup and benchmarking) on Kaggle's free tier.</p>
+
+<h3>6.7&nbsp;&nbsp;An English benchmark: rules, supervised ML and LLMs</h3>
+<p><b>Setup.</b> To compare typed-decision reading with the three usual families of symptom extraction, we used the
+public benchmark of Davis et al. (2026): 3,085 excerpts from 264 simulated physician–patient interviews, with two
+tasks: whether any symptom is mentioned, and which of 16 named symptoms (plus <i>other</i>) are mentioned in the 2,087
+excerpts that have one. The LLM rows are the benchmark's released answers of nine models, re-scored by our code, which
+reproduces the paper's task-1 scores. We added keyword rules (medspaCy target matching with symptom lists we wrote,
+alone and with ConText removing negated, hypothetical and family mentions), TF-IDF with logistic regression, and
+Bio_ClinicalBERT fine-tuned for 3 epochs; the last two were trained and scored by 5-fold cross-validation grouped by
+interview, so, unlike Jev and the LLMs, they learned the benchmark's own labelling convention. Jev answered one yes/no
+question per symptom with the benchmark's wording, all questions for an excerpt in one request. 95% CIs come from
+1,000 bootstrap resamples of interviews. Jev's <i>other</i> question listed the 16 named symptoms while the LLM prompt
+said only "other", so we also report F1 on the 16 named symptoms.</p>
+
+<div class="tblock wide">
+<div class="tcap"><b>Table 8.</b> English symptom-detection benchmark (Davis et al., 2026). F1 with 95% interview-bootstrap
+CI where shown. Rows: typed-decision, rule-based, supervised, LLM. Task 2 micro-F1 pools all 17 labels. Latency: median per excerpt on the same 100 excerpts, one at a
+time; hosted readers from a laptop over the network, the others on a Kaggle CPU or T4 GPU. Sources:
+<code>runs/lindvall/results.md</code>, <code>runs/lindvall/denials.md</code>.</div>
+<table class="bt">
+<thead><tr><th>Method</th><th>Task 1 F1</th><th>Task 2 micro-F1</th><th>Task 2 F1, 16 named</th><th>Median ms, task 1 / 2</th></tr></thead>
+<tbody>
+<tr><td>Jev, "present" (benchmark wording)</td><td>0.940 [0.932, 0.946]</td><td>0.696</td><td>0.653 [0.636, 0.669]</td><td>324 / 311</td></tr>
+<tr><td>Jev, "mentioned" (post hoc)</td><td>—</td><td>0.953</td><td>0.969 [0.964, 0.973]</td><td>—</td></tr>
+<tr class="mid"><td>Keyword rules (medspaCy)</td><td>0.954 [0.947, 0.960]</td><td>0.924</td><td>0.940 [0.934, 0.945]</td><td>30 / 30 (CPU)</td></tr>
+<tr><td>Keyword rules + ConText</td><td>0.931</td><td>0.883</td><td>0.898</td><td>30 / 30 (CPU)</td></tr>
+<tr><td>TF-IDF + logistic regression</td><td>0.918</td><td>0.688</td><td>0.587</td><td>1 / 3 (CPU)</td></tr>
+<tr><td>Bio_ClinicalBERT, fine-tuned</td><td>0.981 [0.976, 0.985]</td><td>0.710</td><td>0.639</td><td>13 / 13 (GPU), 184 / 197 (CPU)</td></tr>
+<tr class="mid"><td>Llama 3.3 70B</td><td>0.875</td><td>0.627</td><td>0.669</td><td>1,247 / 2,395 (Azure)</td></tr>
+<tr><td>GPT-4.1</td><td>0.881</td><td>0.566</td><td>0.654</td><td>—</td></tr>
+<tr><td>GPT-4.1 mini / nano</td><td>0.872 / 0.786</td><td>0.561 / 0.539</td><td>0.654 / 0.655</td><td>—</td></tr>
+<tr><td>GPT-4o mini</td><td>0.839</td><td>0.560</td><td>0.666</td><td>—</td></tr>
+<tr><td>Llama 3.1 8B / 3.2 3B</td><td>0.816 / 0.517</td><td>0.558 / 0.525</td><td>0.667 / 0.563</td><td>—</td></tr>
+<tr><td>DeepSeek-V3</td><td>0.848</td><td>0.558</td><td>0.667</td><td>—</td></tr>
+<tr><td>Kimi K2</td><td>0.855</td><td>0.627</td><td>0.662</td><td>—</td></tr>
+</tbody></table>
+</div>
+<p><b>Any symptom: Jev beats every LLM, not the in-domain classifier.</b> Jev's F1 of 0.940 is 0.059 [0.050, 0.068]
+above the best LLM, GPT-4.1, and above all nine; it is level with the rules with ConText. ClinicalBERT, trained on the
+benchmark's own labels, scores 0.041 [0.034, 0.049] higher, and the plain keyword rules 0.014 [0.006, 0.022] higher.</p>
+<p><b>Which symptoms: the labels mean <i>mentioned</i>.</b> Asked the benchmark's question, whether each symptom is
+present, Jev scores 0.653 on the 16 named symptoms, level with the nine LLMs (0.563–0.669), while keyword rules
+without negation handling score 0.940. A heuristic count shows why: for constipation, diarrhoea, nausea and vomiting,
+63–77% of the excerpts labelled positive first mention the symptom as a denial, and on these four symptoms the rules
+score 1.00 and Jev and every LLM 0.06–0.38. Removing negated mentions (ConText) lowers the rules' score. We therefore
+asked Jev again, after seeing these results, whether each symptom is "mentioned at all, even if the patient says they
+do not have it". Jev then scores 0.969, 0.029 [0.024, 0.034] above the rules, and 0.953 micro-F1 over all 17 labels.
+This is a post-hoc change of wording and is reported beside the original run, not instead of it; the LLMs were not
+asked again.</p>
+<p><b>Speed.</b> Jev answered in a median 324 ms per excerpt over the network, against 1,247 ms for Llama 3.3 70B on
+Azure (2,395 ms on task 2, where the answer lists 17 fields). Rules and TF-IDF on a CPU and ClinicalBERT on a GPU are faster
+still (1–30 ms) and need no network; the hosted and local timings are not from the same machine.</p>
+
+<h2>7&nbsp;&nbsp;Error Analysis</h2>
+<p>We tagged 30 sampled dev-B errors of the round-1 model with the layer, one cause each, after reading the whole
+de-identified call. The tagger was an LLM assistant acting as a single annotator, so counts are indicative.</p>
+<div class="tblock">
+<div class="tcap"><b>Table 9.</b> Causes of 30 dev-B errors (round-1 model, with layer).</div>
+<table class="bt">
+<thead><tr><th>Cause</th><th>Errors</th></tr></thead>
+<tbody>
+<tr><td>Speaker or context (host advice, another person, unanswered question)</td><td>10</td></tr>
+<tr><td>Synonym or paraphrase in standard Bangla</td><td>7</td></tr>
+<tr><td>Gold label looks wrong on reading</td><td>6</td></tr>
+<tr><td>Lexical false match</td><td>3</td></tr>
+<tr><td>Negation</td><td>2</td></tr>
+<tr><td>Correction; dialect word</td><td>1; 1</td></tr>
+</tbody></table>
+</div>
+<p><b>Context, not dialect, is the main failure.</b> Many errors come from long calls where the host lists warning
+signs in general. Indirect descriptions are missed when the lexicon has no cue. At least 6 of 30 errors have
+questionable gold labels, which limits how finely differences on real calls can be measured for every reader. These
+findings shaped rounds 2 and 3.</p>
+
+<h2>8&nbsp;&nbsp;Limitations and Ethics</h2>
+<ul>
+<li><b>No human labels.</b> Labels are a three-LLM majority; one labeller also wrote the training calls. It is usually
+outvoted, and no labeller is evaluated as a reader. A stronger single labeller with a written guideline was prepared
+(<code>experiments/prompts/opus_labeller.md</code>) but not run. The cheapest route to human labels is for native
+speakers to adjudicate only the cells where the three labellers split (13.6%) or had no majority (14 cells); the
+same review could recover generated calls that a judge discarded.</li>
+<li><b>No clinician</b> wrote or checked the findings, cues or labels. The task is reading what was said; no
+decision-level outcome is claimed. The triage rules are placeholders compared with published guidelines, not
+taken from them, and are not evaluated here. The system is research decision support, not a medical device.</li>
+<li><b>Few measles calls.</b> Only 6 of the 354 real calls concern measles (51 dengue, 297 other fevers), so the
+test measures reading in fever calls generally, not measles-specific accuracy. Measles signs such as rash with
+cough, runny nose or red eyes are covered by the generated calls and probes, not by many real calls.</li>
+<li><b>Dev scores are optimistic</b> for rounds 2–3; only the test split, read once per model after its choice, is
+fair. The final model finished training after round 3 had been tested; it was chosen by the same dev-B rule, not by
+its test score, and has two seeds, not three (§6.3).</li>
+<li><b>Training dialects are LLM-styled, not native</b>, the language layer's cue lexicon has not yet been reviewed by
+a native speaker, and real transcripts and speaker tags are machine-made and
+unverified. Simulated recognition noise is not real speech; real-speech results with a local recogniser are future
+work.</li>
+<li><b>English benchmark.</b> Its rule lists were written by us and its supervised baselines were trained on its
+labels; Jev's "mentioned" wording was chosen after seeing the first results; the denial shares come from a heuristic,
+not a manual count; and hosted latencies include our network. The benchmark tests mention detection, not the
+present/absent distinction our Bangla task needs, and Laya was not run on it.</li>
+<li><b>Privacy.</b> Broadcast calls are public but personal. Only de-identified text went to a paid API whose terms
+exclude training on prompts (Microsoft, 2026), to a private Kaggle dataset for GPU benches, and to the hosted
+reference readers through OpenRouter. Audio stayed local and removed strings were never stored.</li>
+</ul>
+
+<h2>9&nbsp;&nbsp;Conclusion</h2>
+<p>A 322M-parameter typed-decision model running locally can read Bangla health call-ins well enough to rival hosted general
+LLMs, trained without a single real call: on 110 held-out broadcast calls it reaches a macro-F1 of 0.833, against
+0.205 zero-shot and 0.713 for a hand-built lexicon. The training signal came from LLM-written calls whose labels are
+fixed by code and confirmed by two judges from other model families, and from two further rounds aimed at the
+kinds of error the model made on development calls; noisy transcription copies made it robust to simulated
+recognition errors. A hosted typed-decision model still scores 0.073 higher, a gap that is not significant on 110 calls
+and comes mostly from findings Laya invents for things never said. On a public English benchmark, Jev beat nine
+published LLMs on detecting any symptom at about a quarter of the latency of Llama 3.3 70B, but not a classifier
+trained on the benchmark's labels; asked the question those labels answer, Jev led keyword rules on which symptoms
+were mentioned. Next steps are a third seed for the final model,
+native-speaker adjudication of the test cells where the labellers disagree, transcribing the triage rules from the WHO and DGHS
+guidelines for clinician review, real speech from a local recogniser, and native-speaker dialect
+data.</p>
+
+<p class="note"><b>Reproducibility.</b> Every model call is cached and logged with its cost; every run writes a
+manifest of versions, seeds and data and weight hashes; Kaggle job files reproduce every training run. Code, the
+generated pool and its manifests are released; real-call data is not.</p>
+
+<h2>References</h2>
+<div class="refs">
+<p>Alsentzer, E., Murphy, J. R., Boag, W., Weng, W.-H., Jin, D., Naumann, T. and McDermott, M. B. A. (2019). Publicly available clinical BERT embeddings. <i>Clinical NLP Workshop at NAACL 2019</i>; arXiv:1904.03323.</p>
+<p>Berg-Kirkpatrick, T., Burkett, D. and Klein, D. (2012). An empirical investigation of statistical significance in NLP. <i>EMNLP-CoNLL 2012</i>, 995–1005.</p>
+<p>Bhattacharjee, A., Hasan, T., Ahmad, W., Mubasshir, K. S., Islam, M. S., Iqbal, A., Rahman, M. S. and Shahriyar, R. (2022). BanglaBERT: Language model pretraining and benchmarks for low-resource language understanding evaluation in Bangla. <i>Findings of NAACL 2022</i>, 1318–1327.</p>
+<p>Cawley, G. C. and Talbot, N. L. C. (2010). On over-fitting in model selection and subsequent selection bias in performance evaluation. <i>Journal of Machine Learning Research</i> 11, 2079–2107.</p>
+<p>Chapman, W. W., Bridewell, W., Hanbury, P., Cooper, G. F. and Buchanan, B. G. (2001). A simple algorithm for identifying negated findings and diseases in discharge summaries. <i>J. Biomedical Informatics</i> 34(5), 301–310.</p>
+<p>Convai Innovations (2026). Laya, model card. Hugging Face, convaiinnovations/laya (accessed 2026-12-12).</p>
+<p>Davis, J., Durieux, B. N., Van Dongen, C., Sciacca, K., Gutierrez, J. M. and Lindvall, C. (2026). Development of a benchmarking dataset for symptom detection using large language models. <i>JAMIA Open</i> 9(4), ooag134. doi:10.1093/jamiaopen/ooag134.</p>
+<p>Dernoncourt, F., Lee, J. Y., Uzuner, Ö. and Szolovits, P. (2016). De-identification of patient notes with recurrent neural networks. arXiv:1606.03475.</p>
+<p>DGHS (2022). Pocket guideline for dengue clinical case management 2022 (revised). National Malaria Elimination &amp; Aedes Transmitted Diseases Control Program, Directorate General of Health Services, Dhaka.</p>
+<p>DGHS (2026). National guideline for the management of measles. Directorate General of Health Services, Dhaka (posted 22 August 2026).</p>
+<p>Dodge, J., Ilharco, G., Schwartz, R., Farhadi, A., Hajishirzi, H. and Smith, N. (2020). Fine-tuning pretrained language models: Weight initializations, data orders, and early stopping. arXiv:2002.06305.</p>
+<p>Du, N., Chen, K., Kannan, A., Tran, L., Chen, Y. and Shafran, I. (2019). Extracting symptoms and their status from clinical conversations. <i>ACL 2019</i>, 915–925.</p>
+<p>Eyre, H., Chapman, A. B., Peterson, K. S., Shi, J., Alba, P. R., Jones, M. M., Box, T. L., DuVall, S. L. and Patterson, O. V. (2021). Launching into clinical space with medspaCy: a new clinical text processing toolkit in Python. <i>AMIA Annual Symposium Proceedings</i>; arXiv:2106.07799.</p>
+<p>Guo, C., Pleiss, G., Sun, Y. and Weinberger, K. Q. (2017). On calibration of modern neural networks. <i>ICML 2017</i>; arXiv:1706.04599.</p>
+<p>Harkema, H., Dowling, J. N., Thornblade, T. and Chapman, W. W. (2009). ConText: An algorithm for determining negation, experiencer, and temporal status from clinical reports. <i>J. Biomedical Informatics</i> 42(5), 839–851.</p>
+<p>Khanuja, S., Dandapat, S., Srinivasan, A., Sitaram, S. and Choudhury, M. (2020). GLUECoS: An evaluation benchmark for code-switched NLP. <i>ACL 2020</i>, 3575–3585.</p>
+<p>Kiela, D., Bartolo, M., Nie, Y. et al. (2021). Dynabench: Rethinking benchmarking in NLP. <i>NAACL 2021</i>, 4110–4124.</p>
+<p>Koehn, P. (2004). Statistical significance tests for machine translation evaluation. <i>EMNLP 2004</i>, 388–395.</p>
+<p>Mahjabin, N., Ruhan, A. S., Chowdhury, M. H., Fahim, M. and Hossain, M. A. (2025). Human–LLM benchmarks for Bangla dialect translation: Sylheti and Chittagonian on the BanglaCHQ-Summ corpus. <i>BLP-2025</i>, 223–236.</p>
+<p>Marone, M., Weller, O., Fleshman, W., Yang, E., Lawrie, D. and Van Durme, B. (2025). mmBERT: A modern multilingual encoder with annealed language learning. arXiv:2509.06888.</p>
+<p>Microsoft (2026). Data, privacy, and security for Azure OpenAI. Microsoft Learn (accessed 2026-12-12).</p>
+<p>Mridha, M. F., Ohi, A. Q., Hamid, M. A. and Monowar, M. M. (2021). Challenges and opportunities of speech recognition for Bengali language. <i>Artificial Intelligence Review</i> (accepted); arXiv:2109.13217.</p>
+<p>Nie, Y., Williams, A., Dinan, E., Bansal, M., Weston, J. and Kiela, D. (2020). Adversarial NLI: A new benchmark for natural language understanding. <i>ACL 2020</i>, 4885–4901.</p>
+<p>Obeidat, M. S., Al Nahian, M. S. and Kavuluru, R. (2025). Do LLMs surpass encoders for biomedical NER? arXiv:2504.00664.</p>
+<p>Opitz, J. and Burst, S. (2019). Macro F1 and macro F1. arXiv:1911.03347.</p>
+<p>Ratner, A., Bach, S. H., Ehrenberg, H., Fries, J., Wu, S. and Ré, C. (2017). Snorkel: Rapid training data creation with weak supervision. <i>Proc. VLDB Endowment</i> 11(3), 269–282.</p>
+<p>Reimers, N. and Gurevych, I. (2017). Reporting score distributions makes a difference: Performance study of LSTM-networks for sequence tagging. <i>EMNLP 2017</i>, 338–348.</p>
+<p>Ribeiro, M. T., Wu, T., Guestrin, C. and Singh, S. (2020). Beyond accuracy: Behavioral testing of NLP models with CheckList. <i>ACL 2020</i>, 4902–4912.</p>
+<p>Ridoy, M. S. I., Akter, S. and Rahman, M. A. (2025). Adaptability of ASR models on low-resource language: A comparative study of Whisper and Wav2Vec-BERT on Bangla. arXiv:2507.01931.</p>
+<p>Saha, A. K., Chatterjee, G. and Hazra, S. C. (2014). Clinicohematological profiles of hospitalized patients with dengue in Kolkata in 2012 epidemic, West Bengal. <i>Iranian J. Medical Sciences</i> 39(5), 471–475.</p>
+<p>Schick, T. and Schütze, H. (2021). Generating datasets with pretrained language models. <i>EMNLP 2021</i>, 6943–6951.</p>
+<p>Søgaard, A., Ebert, S., Bastings, J. and Filippova, K. (2021). We need to talk about random splits. <i>EACL 2021</i>, 1823–1832.</p>
+<p>Wang, L., Fazel-Zarandi, M., Tiwari, A., Matsoukas, S. and Polymenakos, L. (2020). Data augmentation for training dialog models robust to speech recognition errors. <i>2nd Workshop on NLP for ConvAI, ACL 2020</i>; arXiv:2006.05635.</p>
+<p>Wang, S., Liu, Y., Xu, Y., Zhu, C. and Zeng, M. (2021). Want to reduce labeling cost? GPT-3 can help. <i>Findings of EMNLP 2021</i>; arXiv:2108.13487.</p>
+<p>Wang, Z., Keyes, N., Crawford, T. and Choi, J. D. (2023). InterviewBot: Real-time end-to-end dialogue system to interview students for college admission. <i>Information</i> 14, 460.</p>
+<p>World Health Organization (2014). Integrated management of childhood illness: Chart booklet (March 2014). Geneva: WHO. ISBN 978 92 4 150682 3.</p>
+<p>World Health Organization (2026). Measles – Bangladesh. Disease Outbreak News, 23 April 2026 (DON598).</p>
+<p>Zheng, L., Chiang, W.-L., Sheng, Y., Zhuang, S., Wu, Z., Zhuang, Y., Lin, Z., Li, Z., Li, D., Xing, E. P., Zhang, H., Gonzalez, J. E. and Stoica, I. (2023). Judging LLM-as-a-judge with MT-Bench and Chatbot Arena. <i>NeurIPS 2023 Datasets and Benchmarks</i>.</p>
+</div>
+
+<h2>Appendix A&nbsp;&nbsp;Training-configuration sweep</h2>
+<div class="tblock">
+<div class="tcap"><b>Table 10.</b> Configurations changing one setting from the base (2 epochs, 727 round-1 calls); plain-reader macro-F1,
+mean over seeds; probe column is accuracy on 45 stated findings.</div>
+<table class="bt">
+<thead><tr><th>Configuration</th><th>Seeds</th><th>gen-dev</th><th>gen-dev asr</th><th>template</th><th>probe</th></tr></thead>
+<tbody>
+<tr><td>ep3+smart0.3</td><td>3</td><td>0.922</td><td>0.887</td><td>0.914</td><td>0.874</td></tr>
+<tr><td>3 epochs</td><td>3</td><td>0.918</td><td>0.868</td><td>0.903</td><td>0.852</td></tr>
+<tr><td>12k templates</td><td>1</td><td>0.909</td><td>0.868</td><td>0.905</td><td>0.889</td></tr>
+<tr><td>enc. LR 4e-5</td><td>1</td><td>0.908</td><td>0.862</td><td>0.905</td><td>0.867</td></tr>
+<tr><td>smart share 0.3</td><td>3</td><td>0.905</td><td>0.869</td><td>0.907</td><td>0.911</td></tr>
+<tr><td>base</td><td>3</td><td>0.899</td><td>0.854</td><td>0.896</td><td>0.874</td></tr>
+<tr><td>head LR 2e-4</td><td>1</td><td>0.887</td><td>0.857</td><td>0.910</td><td>0.867</td></tr>
+<tr><td>smart share 0.8</td><td>1</td><td>0.881</td><td>0.833</td><td>0.895</td><td>0.844</td></tr>
+<tr><td>enc. LR 1.5e-5</td><td>1</td><td>0.870</td><td>0.784</td><td>0.886</td><td>0.933</td></tr>
+</tbody></table>
+</div>
+
+</div>
+</body>
+</html>

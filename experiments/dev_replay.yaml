@@ -1,0 +1,15 @@
+# RQ1 + RQ2 on development data (never the test split).
+#   python -m triage run experiments/dev_replay.yaml
+# Traces from the calibration split then feed:  python -m triage calibrate dev_replay
+name: dev_replay
+mode: dev
+splits: [calibration, dev]
+window: 6              # rolling window in turns (null = full call)
+offline: false         # true = replay cached model outputs only, never call a model
+reference: laya        # PI: primary pipeline for RQ2 comparisons (fix it in the pre-registration)
+systems:
+  - {name: laya, kind: pipeline, reader: laya}
+  - {name: jev, kind: pipeline, reader: jev, backend: {via: openrouter}}
+  - {name: oracle, kind: pipeline, reader: oracle}          # gold findings -> same rules (upper bound)
+  - {name: checklist, kind: pipeline, reader: checklist}    # RQ2 comparator (b)
+  - {name: llm-e2e, kind: llm, provider: anthropic, model: claude-opus-5}   # RQ2 comparator (a)

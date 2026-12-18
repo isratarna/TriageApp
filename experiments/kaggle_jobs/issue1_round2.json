@@ -1,0 +1,40 @@
+{
+ "kernel": "laya-round2",
+ "issue": "2: round-2 training with calls targeted at real-call errors (PATTERNS_V2)",
+ "real": true,
+ "jobs": [
+  {
+   "name": "r2-s0",
+   "args": "--epochs 2 --seed 0 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a",
+    "gen-dev",
+    "probe"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "r2-s1",
+   "args": "--epochs 2 --seed 1 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a",
+    "gen-dev",
+    "probe"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "r2-s2",
+   "args": "--epochs 2 --seed 2 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a",
+    "gen-dev",
+    "probe"
+   ],
+   "conditions": "clean"
+  }
+ ]
+}

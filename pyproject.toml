@@ -1,0 +1,24 @@
+[project]
+name = "fever-rash-triage"
+version = "0.2.0"
+description = "Research prototype: typed-decision triage for fever-rash illness in Bangla (decision support only)"
+requires-python = ">=3.11"
+dependencies = ["PyYAML==6.0.3", "jsonschema==4.26.0", "numpy==2.4.6", "scipy==1.18.0", "matplotlib==3.11.0"]
+
+[project.optional-dependencies]
+laya = ["laya==0.3.11", "huggingface_hub==1.27.0", "torch==2.12.1", "transformers==5.17.0"]
+# Fine-tuning (python -m triage finetune). Versions as tested in the cloud session (Python 3.12).
+train = ["laya==0.3.11", "torch>=2.12", "transformers>=5.17", "tokenizers>=0.23", "safetensors>=0.8",
+         "huggingface_hub>=1.27"]
+live = ["fastapi>=0.140", "uvicorn>=0.50"]
+dev = ["httpx>=0.28"]
+llm = ["anthropic==1.5.0", "openai==3.14.0"]
+asr-local = ["sherpa-onnx==2.0.4"]  # offline Bangla recogniser of the live page (localasr.py); also needs ffmpeg
+asr = ["faster-whisper==1.2.1", "huggingface_hub==1.27.0"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]

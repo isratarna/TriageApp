@@ -1,0 +1,39 @@
+{
+ "kernel": "laya-final-r3",
+ "issue": "2: one-time final run of the chosen model (r3, plain reader and language layer, 3 seeds) on real-test and probe v3",
+ "real": [
+  "test"
+ ],
+ "sources": [
+  "aalveeaarham2003/laya-r3"
+ ],
+ "jobs": [
+  {
+   "name": "r3-s0",
+   "from": "r3-s0.zip",
+   "bench": [
+    "real-test",
+    "probe-v3"
+   ],
+   "conditions": "clean asr-0.15"
+  },
+  {
+   "name": "r3-s1",
+   "from": "r3-s1.zip",
+   "bench": [
+    "real-test",
+    "probe-v3"
+   ],
+   "conditions": "clean asr-0.15"
+  },
+  {
+   "name": "r3-s2",
+   "from": "r3-s2.zip",
+   "bench": [
+    "real-test",
+    "probe-v3"
+   ],
+   "conditions": "clean asr-0.15"
+  }
+ ]
+}

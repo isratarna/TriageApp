@@ -1,0 +1,45 @@
+{
+ "source": "runs/gen/pool-v2 (gen-pool --round 2 --seed 20)",
+ "sha256": "7f687e74deed1b56d861b5366f34c04a1afcde566f4c5a02a4b4a6437a155661",
+ "attempts": 1999,
+ "passed_generator_checks": 911,
+ "judge1": {
+  "read": 909,
+  "kept": 267,
+  "by_judge": {
+   "gemini-3.5-flash-lite": 156,
+   "llama33": 111
+  }
+ },
+ "judge2": {
+  "judge": "gptoss120",
+  "kept": 199
+ },
+ "split": {
+  "train": 179,
+  "dev": 20
+ },
+ "pattern": {
+  "near_miss": 87,
+  "unanswered": 17,
+  "host_advice": 39,
+  "paraphrase": 34,
+  "other_person": 22
+ },
+ "variety": {
+  "standard colloquial Bangla as spoken in Bangladesh, in Bengali script": 56,
+  "Bangla with many English words mixed in (code-mixed), in Bengali script": 28,
+  "Banglish: Bangla written in Latin letters with informal, inconsistent spelling": 44,
+  "the Rajshahi regional dialect of Bangla, in Bengali script": 12,
+  "the Mymensingh regional dialect of Bangla, in Bengali script": 7,
+  "the Chittagonian regional dialect of Bangla, in Bengali script": 11,
+  "the Sylheti regional dialect of Bangla, in Bengali script": 7,
+  "the Noakhali regional dialect of Bangla, in Bengali script": 6,
+  "colloquial Bangla as spoken in Kolkata / West Bengal, in Bengali script": 17,
+  "the Barishal regional dialect of Bangla, in Bengali script": 11
+ },
+ "generator": "gpt-4.1-mini (Azure, 2025-04-14)",
+ "spend_usd_round2_generation_and_judging": "about 1.97 (runs/gen/cost.json 9.41 -> 11.38, includes < $0.10 of Phi-4 reader calls)",
+ "purpose": "patterns aimed at the final round-1 model's real dev-B errors: host advice, unanswered questions, an adult's own symptom, paraphrase, near-miss phrases (gen_pool.PATTERNS_V2)",
+ "never": "real calls are never in this file; only the error categories from dev-B guided the patterns"
+}

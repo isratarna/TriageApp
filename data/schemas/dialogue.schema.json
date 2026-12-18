@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dialogue.schema.json",
+  "title": "Dialogue",
+  "description": "One caregiver-health worker call. Synthetic dialogues record how they were generated (spec DATA 2). Real ones (role-play, DocTalkBN) must say who de-identified them; they are never sent to a remote API unless deidentified is true (protocol rule 8).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "card_id",
+    "variant",
+    "source",
+    "turns"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+$"
+    },
+    "card_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "null for real calls without a case card (reading metrics only)"
+    },
+    "variant": {
+      "enum": [
+        "bangla",
+        "banglish",
+        "codemixed"
+      ]
+    },
+    "source": {
+      "enum": [
+        "synthetic",
+        "roleplay",
+        "doctalkbn",
+        "real_call"
+      ]
+    },
+    "noise": {
+      "enum": [
+        "none",
+        "asr",
+        "tts_asr"
+      ]
+    },
+    "deidentified": {
+      "type": "boolean"
+    },
+    "deidentified_by": {
+      "type": "string",
+      "minLength": 1
+    },
+    "generator": {
+      "type": "object"
+    },
+    "turns": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "speaker",
+          "text"
+        ],
+        "properties": {
+          "speaker": {
+            "enum": [
+              "HW",
+              "CG"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "t": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "seconds from call start, when known"
+          }
+        }
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "source": {
+        "const": "synthetic"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "generator"
+    ]
+  },
+  "else": {
+    "required": [
+      "deidentified",
+      "deidentified_by"
+    ]
+  }
+}

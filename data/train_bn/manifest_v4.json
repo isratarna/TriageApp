@@ -1,0 +1,287 @@
+{
+ "sets": {
+  "pool_v4_denial.jsonl": {
+   "sha256": "a612390ee5d4fd5da17e0d6dd2787901b94494da41c307d39d617601b519bdb0",
+   "source": "runs/gen/pool-v4-denial (gen-pool --round denial --seed 51)",
+   "attempts": 1000,
+   "passed_code_checks": 827,
+   "judge_gptoss120": {
+    "read": 827,
+    "kept": 636
+   },
+   "judge_llama33": {
+    "read": 636,
+    "kept": 417
+   },
+   "kept": 417,
+   "split": {
+    "train": 417
+   },
+   "pattern": {
+    "denial_twin": 417
+   },
+   "variety": {
+    "standard colloquial Bangla as spoken in Bangladesh, in Bengali script": 147,
+    "Banglish: Bangla written in Latin letters with informal, inconsistent spelling": 55,
+    "Bangla with many English words mixed in (code-mixed), in Bengali script": 47,
+    "colloquial Bangla as spoken in Kolkata / West Bengal, in Bengali script": 38,
+    "the Chittagonian regional dialect of Bangla, in Bengali script": 28,
+    "the Rajshahi regional dialect of Bangla, in Bengali script": 26,
+    "the Barishal regional dialect of Bangla, in Bengali script": 24,
+    "the Mymensingh regional dialect of Bangla, in Bengali script": 21,
+    "the Sylheti regional dialect of Bangla, in Bengali script": 18,
+    "the Noakhali regional dialect of Bangla, in Bengali script": 13
+   },
+   "present": {
+    "fever": 125,
+    "cough": 73,
+    "runny_nose": 69,
+    "red_eyes": 34,
+    "breathing_difficulty": 29,
+    "rash": 25,
+    "abdominal_pain": 24,
+    "cold_hands_feet": 24,
+    "bleeding": 22,
+    "mouth_ulcers": 21,
+    "measles_contact": 21,
+    "fast_breathing": 20,
+    "unable_to_drink_or_breastfeed": 18,
+    "lethargic_or_unconscious": 18,
+    "convulsions": 16,
+    "diarrhoea": 15,
+    "reduced_urine": 12,
+    "eye_clouding": 9,
+    "malnutrition": 9,
+    "dehydration_signs": 5,
+    "chest_indrawing": 1
+   },
+   "absent": {
+    "fever": 105,
+    "cold_hands_feet": 63,
+    "measles_contact": 52,
+    "rash": 51,
+    "abdominal_pain": 50,
+    "reduced_urine": 49,
+    "breathing_difficulty": 44,
+    "red_eyes": 42,
+    "mouth_ulcers": 42,
+    "runny_nose": 42,
+    "cough": 41,
+    "diarrhoea": 38,
+    "bleeding": 37,
+    "lethargic_or_unconscious": 33,
+    "malnutrition": 31,
+    "unable_to_drink_or_breastfeed": 30,
+    "dehydration_signs": 28,
+    "fast_breathing": 25,
+    "convulsions": 24,
+    "eye_clouding": 24,
+    "chest_indrawing": 16
+   },
+   "mmbert_tokens": {
+    "min": 163,
+    "median": 455,
+    "max": 1034,
+    "per_500": {
+     "0-499": 243,
+     "500-999": 173,
+     "1000-1499": 1
+    }
+   },
+   "prompt_sha256": [
+    "375dcad9048e561cde2feb0589b5559bc1e62cb76da86eb8779d5454055c86bc"
+   ]
+  },
+  "pool_v4_hardneg.jsonl": {
+   "sha256": "1dba2bbbd3f1f8c00038549dc4e365d25d38d208b7257174ab52dedfaabaeddc",
+   "source": "runs/gen/pool-v4-hardneg (gen-pool --round hardneg --seed 50)",
+   "attempts": 1400,
+   "passed_code_checks": 755,
+   "judge_gptoss120": {
+    "read": 755,
+    "kept": 268
+   },
+   "judge_llama33": {
+    "read": 268,
+    "kept": 122
+   },
+   "kept": 122,
+   "split": {
+    "train": 112,
+    "dev": 10
+   },
+   "pattern": {
+    "hn_other": 44,
+    "hn_question": 43,
+    "hn_negation": 31,
+    "hn_past": 4
+   },
+   "variety": {
+    "standard colloquial Bangla as spoken in Bangladesh, in Bengali script": 52,
+    "Bangla with many English words mixed in (code-mixed), in Bengali script": 20,
+    "the Noakhali regional dialect of Bangla, in Bengali script": 11,
+    "Banglish: Bangla written in Latin letters with informal, inconsistent spelling": 9,
+    "colloquial Bangla as spoken in Kolkata / West Bengal, in Bengali script": 8,
+    "the Barishal regional dialect of Bangla, in Bengali script": 7,
+    "the Mymensingh regional dialect of Bangla, in Bengali script": 5,
+    "the Rajshahi regional dialect of Bangla, in Bengali script": 4,
+    "the Chittagonian regional dialect of Bangla, in Bengali script": 3,
+    "the Sylheti regional dialect of Bangla, in Bengali script": 3
+   },
+   "present": {
+    "fever": 76,
+    "cold_hands_feet": 18,
+    "fast_breathing": 16,
+    "abdominal_pain": 15,
+    "rash": 15,
+    "lethargic_or_unconscious": 15,
+    "breathing_difficulty": 15,
+    "unable_to_drink_or_breastfeed": 13,
+    "red_eyes": 13,
+    "runny_nose": 11,
+    "bleeding": 11,
+    "convulsions": 11,
+    "dehydration_signs": 11,
+    "mouth_ulcers": 9,
+    "measles_contact": 9,
+    "diarrhoea": 9,
+    "cough": 9,
+    "eye_clouding": 8,
+    "malnutrition": 5,
+    "reduced_urine": 3,
+    "chest_indrawing": 1,
+    "vomits_everything": 1
+   },
+   "absent": {
+    "fever": 25,
+    "cough": 19,
+    "runny_nose": 13,
+    "breathing_difficulty": 12,
+    "rash": 11,
+    "abdominal_pain": 10,
+    "reduced_urine": 7,
+    "diarrhoea": 7,
+    "unable_to_drink_or_breastfeed": 6,
+    "cold_hands_feet": 6,
+    "bleeding": 5,
+    "red_eyes": 5,
+    "convulsions": 5,
+    "mouth_ulcers": 5,
+    "measles_contact": 4,
+    "lethargic_or_unconscious": 3,
+    "chest_indrawing": 3,
+    "dehydration_signs": 2,
+    "eye_clouding": 2,
+    "persistent_vomiting": 2,
+    "malnutrition": 1
+   },
+   "mmbert_tokens": {
+    "min": 229,
+    "median": 609,
+    "max": 1011,
+    "per_500": {
+     "0-499": 31,
+     "500-999": 90,
+     "1000-1499": 1
+    }
+   },
+   "prompt_sha256": [
+    "53c8bab837fd42a047d31eb5edfbf5208608a68428cfeb661d31e1f613e5b150"
+   ]
+  },
+  "pool_v4_long.jsonl": {
+   "sha256": "2c6a70385906cba65217b6326da793773aa598d029355347abb85b0271f8c6a2",
+   "source": "runs/gen/pool-v4-long (gen-pool --round long --seed 52)",
+   "attempts": 600,
+   "passed_code_checks": 136,
+   "judge_gptoss120": {
+    "read": 136,
+    "kept": 62
+   },
+   "judge_llama33": {
+    "read": 62,
+    "kept": 38
+   },
+   "kept": 32,
+   "split": {
+    "train": 30,
+    "dev": 2
+   },
+   "pattern": {
+    "long": 32
+   },
+   "variety": {
+    "Banglish: Bangla written in Latin letters with informal, inconsistent spelling": 11,
+    "standard colloquial Bangla as spoken in Bangladesh, in Bengali script": 8,
+    "Bangla with many English words mixed in (code-mixed), in Bengali script": 4,
+    "colloquial Bangla as spoken in Kolkata / West Bengal, in Bengali script": 3,
+    "the Mymensingh regional dialect of Bangla, in Bengali script": 1,
+    "the Barishal regional dialect of Bangla, in Bengali script": 1,
+    "the Sylheti regional dialect of Bangla, in Bengali script": 1,
+    "the Chittagonian regional dialect of Bangla, in Bengali script": 1,
+    "the Noakhali regional dialect of Bangla, in Bengali script": 1,
+    "the Rajshahi regional dialect of Bangla, in Bengali script": 1
+   },
+   "present": {
+    "fever": 26,
+    "lethargic_or_unconscious": 8,
+    "abdominal_pain": 7,
+    "cold_hands_feet": 6,
+    "breathing_difficulty": 5,
+    "measles_contact": 4,
+    "convulsions": 4,
+    "mouth_ulcers": 4,
+    "red_eyes": 4,
+    "malnutrition": 3,
+    "eye_clouding": 3,
+    "runny_nose": 3,
+    "reduced_urine": 2,
+    "bleeding": 2,
+    "cough": 1,
+    "dehydration_signs": 1,
+    "chest_indrawing": 1,
+    "fast_breathing": 1,
+    "unable_to_drink_or_breastfeed": 1,
+    "diarrhoea": 1
+   },
+   "absent": {
+    "fever": 5,
+    "diarrhoea": 4,
+    "red_eyes": 3,
+    "rash": 2,
+    "runny_nose": 2,
+    "bleeding": 2,
+    "breathing_difficulty": 2,
+    "abdominal_pain": 2,
+    "cough": 2,
+    "fast_breathing": 1,
+    "mouth_ulcers": 1,
+    "cold_hands_feet": 1,
+    "lethargic_or_unconscious": 1,
+    "unable_to_drink_or_breastfeed": 1,
+    "chest_indrawing": 1,
+    "convulsions": 1,
+    "reduced_urine": 1
+   },
+   "mmbert_tokens": {
+    "min": 1156,
+    "median": 2176,
+    "max": 2935,
+    "per_500": {
+     "1000-1499": 6,
+     "1500-1999": 8,
+     "2000-2499": 10,
+     "2500-2999": 8
+    }
+   },
+   "prompt_sha256": [
+    "53c8bab837fd42a047d31eb5edfbf5208608a68428cfeb661d31e1f613e5b150"
+   ]
+  }
+ },
+ "generator": "gpt-4.1-mini (Azure, 2025-04-14)",
+ "spend_usd_generation_and_judging": 10.32,
+ "spend_note": "runs/gen/cost.json 1.66 -> 11.98; includes any other Azure job of the same hours",
+ "labels": "by construction from code-sampled specifications; a call is kept only if gpt-oss-120b and Llama 3.3 70B, reading it without the specification, each state all 23 three-way findings identically",
+ "never": "real calls are never in these files; only counts of error kinds on the dev sets guided the patterns"
+}

@@ -1,0 +1,14 @@
+# RQ3 comparator: the fixed guideline checklist asked to completion (no stopping rule).
+#   python -m triage run experiments/dev_interactive_complete.yaml
+name: dev_interactive_complete
+mode: dev
+splits: [dev]
+window: 6
+interactive:
+  systems:
+    - {name: laya, kind: pipeline, reader: laya}
+  strategies: [fixed]
+  stop: none
+  max_questions: 40
+  variants: [bangla, banglish, codemixed]
+  caregiver: {provider: openai, model: gpt-5.5-2026-04-23}

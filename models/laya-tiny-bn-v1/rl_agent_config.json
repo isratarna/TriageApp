@@ -1,0 +1,16 @@
+{
+  "encoder": "local:tiny-bert",
+  "max_len": 384,
+  "head_max_len": 160,
+  "head_layers": 1,
+  "act_costs": {
+    "ask": 0.05
+  },
+  "temperature": [
+    1.0225566625595093,
+    1.0,
+    1.0
+  ],
+  "model_name": "laya-tiny-bn-v1",
+  "fine_tuned": true
+}

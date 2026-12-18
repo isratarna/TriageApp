@@ -1,0 +1,580 @@
+"""Live-test server: security guards, request validation, scoring, locked and unlocked decisions.
+Readers are fakes: no network, no model, nothing written to the cache."""
+import hashlib
+import json
+import shutil
+import tempfile
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+from unittest import mock
+
+from fastapi.testclient import TestClient
+
+from fixtures import PARAMS, REG, RULES
+from triage import live
+from triage.config import ConfigError, load_registry
+from triage.engine import Engine
+from triage.safety import STATES
+
+BASE = "http://127.0.0.1:8765"
+SECRET = "sk-test-secret-value"
+
+
+class FakeReader:
+    """Present when the finding id (or 'জ্বর' for fever) is in the text; spans for day counts."""
+    remote = False
+
+    def __init__(self, registry, fail=None):
+        self.registry, self.fail, self.seen = registry, fail, []
+
+    def read(self, turns, fids):
+        if self.fail:
+            raise self.fail
+        text = " ".join(t["text"] for t in turns)
+        self.seen.append([t["text"] for t in turns])
+        out = {}
+        for fid in fids:
+            if self.registry[fid]["answer_type"] == "choice3":
+                hit = fid in text.split() or (fid == "fever" and "জ্বর" in text)
+                s = "present" if hit else "not_discussed"
+                out[fid] = {x: 0.9 if x == s else 0.05 for x in STATES}
+            else:
+                out[fid] = {"span": "তিন দিন" if "তিন দিন" in text else None}
+        return out, [{"model_version": "fake-1", "input_tokens": 10, "latency_ms": 12.0, "cost_usd": 0.0,
+                      "cache_hit": False, "context_truncated": False}]
+
+
+def turns(*texts):
+    return [{"speaker": "HW", "text": "কী সমস্যা?"}] + [{"speaker": "CG", "text": t} for t in texts]
+
+
+def service(rate=60, reader=None, registry=None):
+    with mock.patch.dict("os.environ", {"OPENROUTER_API_KEY": SECRET}, clear=False):
+        svc = live.LiveService(use_laya=False, rate_per_minute=rate)
+    if registry is not None:
+        svc.registry = registry
+    svc.readers["jev"] = reader or FakeReader(svc.registry)
+    return svc
+
+
+def client(svc):
+    return TestClient(live.create_app(svc, 8765), base_url=BASE)
+
+
+class Pages(unittest.TestCase):
+    def setUp(self):
+        self.c = client(service())
+
+    def test_index_and_assets_with_security_headers(self):
+        r = self.c.get("/")  # the health-worker page (build plan B2)
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("/static/hw.js", r.text)
+        self.assertIn("script-src 'self'", r.headers["content-security-policy"])
+        self.assertEqual(r.headers["x-content-type-options"], "nosniff")
+        self.assertIn("microphone=(self)", r.headers["permissions-policy"])
+        self.assertIn("Live test", self.c.get("/lab").text)  # the researcher workbench
+        for asset in ("app.js", "core.js", "app.css", "hw.js", "hw-core.js", "hw-text.js", "hw.css", "bangla.woff2"):
+            self.assertEqual(self.c.get(f"/static/{asset}").status_code, 200)
+
+    def test_health(self):
+        r = self.c.get("/api/health")
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.json()["ok"])
+        self.assertIn("lexical", r.json()["readers_ready"])
+
+    def test_bad_checkpoint_is_reported_not_fatal(self):
+        import importlib.util
+        if importlib.util.find_spec("laya") is None:
+            self.skipTest("laya not installed")
+        with mock.patch.dict("os.environ", {"TRIAGE_LAYA_CHECKPOINT": "/nonexistent"}, clear=False):
+            svc = live.LiveService(use_laya=True)
+        self.assertEqual(svc.reader_state["laya-smart"]["status"], "error")
+        self.assertEqual(svc.reader_state["lexical"]["status"], "ready")
+
+    def test_fine_tuned_checkpoint_is_named(self):
+        with mock.patch.object(live.threading, "Thread"):  # do not load the model
+            svc = live.LiveService(use_laya=True, laya_checkpoint=str(live.ROOT / "models" / "laya-tiny-bn-v1"))
+        for name in ("laya", "laya-smart", "laya-smart-fast"):
+            self.assertEqual(svc.reader_state[name]["fine_tuned"], "laya-tiny-bn-v1")
+        self.assertNotIn("fine_tuned", service().reader_state["laya"])
+
+    def test_bert_checkpoint_is_named_and_does_not_claim_numbers(self):
+        """Fake checkpoint and fake model: name, weights hash and base on the page; numbers are 'not read'."""
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        self.assertEqual(service().reader_state["bert"]["status"], "unavailable")
+        svc = live.LiveService(use_laya=False, bert_checkpoint=str(tmp))
+        self.assertEqual(svc.reader_state["bert"]["status"], "error")  # reported, not fatal
+        self.assertEqual(svc.reader_state["lexical"]["status"], "ready")
+        (tmp / "training_manifest.json").write_text('{"name": "mm-s0", "base": "org/mm"}', encoding="utf-8")
+        (tmp / "model.pt").write_bytes(b"fake weights")
+
+        class Fake(FakeReader):  # like BertReader: records without a version
+            def read(self, turns, fids):
+                return super().read(turns, fids)[0], [{"model_calls": 1, "cost_usd": 0.0}]
+        with mock.patch.object(live.threading, "Thread") as thread, \
+                mock.patch("triage.bert_baseline.BertReader", lambda ckpt: Fake(load_registry())):
+            svc = live.LiveService(use_laya=False, bert_checkpoint=str(tmp))
+            self.assertEqual(svc.reader_state["bert"]["status"], "loading")
+            thread.call_args.kwargs["target"]()
+        sha = hashlib.sha256(b"fake weights").hexdigest()[:12]
+        self.assertEqual(svc.reader_state["bert"], {"status": "ready", "fine_tuned": "mm-s0", "numbers": False,
+                                                    "detail": f"fine-tuned mm-s0 sha256 {sha} (org/mm)"})
+        r = client(svc).post("/api/score", json={"reader": "bert", "turns": turns("জ্বর তিন দিন"),
+                                                 "no_patient_data": True})
+        self.assertEqual(r.status_code, 200, r.text)
+        body = r.json()
+        self.assertGreater(body["readings"]["fever"]["present"], 0.5)
+        self.assertEqual(body["quantities"], {})
+        self.assertEqual(body["calls"][0]["model_version"], f"mm-s0 sha256 {sha} (org/mm)")
+        misheard = [{"speaker": "CG", "text": "তিন দিন ধরে যর, গায়ে জোর নাই"}]  # জোর is a real word: left alone
+        body = client(svc).post("/api/score", json={"reader": "bert", "turns": misheard, "no_patient_data": True}).json()
+        self.assertGreater(body["readings"]["fever"]["present"], 0.5)
+        self.assertEqual([(x["heard"], x["means"]) for x in body["asr_repairs"]], [("যর", "জ্বর")])
+        svc.reader_state["bert"]["numbers"] = True  # a checkpoint trained with --numbers
+        body = client(svc).post("/api/score", json={"reader": "bert", "turns": turns("জ্বর তিন দিন"), "no_patient_data": True}).json()
+        self.assertEqual(body["quantities"]["fever_days"], {"span": "তিন দিন", "value": 3, "unit": "days"})
+
+    def test_no_traversal_no_api_docs(self):
+        self.assertEqual(self.c.get("/static/..%2F..%2Fconfigs%2Frules.yaml").status_code, 404)
+        self.assertEqual(self.c.get("/docs").status_code, 404)
+        self.assertEqual(self.c.get("/openapi.json").status_code, 404)
+
+    def test_status_never_leaks_the_key(self):
+        r = self.c.get("/api/status")
+        self.assertEqual(r.status_code, 200)
+        body = r.json()
+        self.assertNotIn(SECRET, r.text)
+        self.assertEqual(body["readers"]["jev"]["status"], "ready")
+        self.assertIn("via openrouter", body["readers"]["jev"]["detail"])
+        self.assertEqual(len(body["findings"]), len(load_registry()))
+        self.assertIn("available", body["decisions"])
+        self.assertEqual(r.headers["cache-control"], "no-store")
+
+    def test_scripts_are_served_and_valid(self):
+        scripts = self.c.get("/api/scripts").json()["scripts"]
+        self.assertGreaterEqual(len(scripts), 8)
+        self.assertTrue(all(any(line["speaker"] == "CG" for line in s["lines"]) for s in scripts))
+
+
+class Guards(unittest.TestCase):
+    def setUp(self):
+        self.c = client(service())
+        self.body = {"reader": "jev", "turns": turns("জ্বর"), "no_patient_data": True}
+
+    def test_host_allow_list(self):  # DNS rebinding
+        r = self.c.post("/api/score", json=self.body, headers={"host": "evil.example"})
+        self.assertEqual(r.status_code, 400)
+
+    def test_cross_origin_refused(self):
+        for headers in ({"origin": "https://evil.example"}, {"sec-fetch-site": "cross-site"}):
+            with self.subTest(headers=headers):
+                self.assertEqual(self.c.post("/api/score", json=self.body, headers=headers).status_code, 403)
+        ok = self.c.post("/api/score", json=self.body,
+                         headers={"origin": "http://localhost:8765", "sec-fetch-site": "same-origin"})
+        self.assertEqual(ok.status_code, 200)
+
+    def test_json_only_and_size_cap(self):
+        r = self.c.post("/api/score", content=b"x", headers={"content-type": "text/plain"})
+        self.assertEqual(r.status_code, 415)
+        big = {**self.body, "turns": turns("জ্বর")}
+        r = self.c.post("/api/score", json=big, headers={"content-length": str(live.MAX_BODY + 1)})
+        self.assertEqual(r.status_code, 413)
+
+    def test_other_methods_refused(self):
+        self.assertEqual(self.c.delete("/api/score").status_code, 405)
+
+    def test_validation(self):
+        cases = {
+            "no attestation": {**self.body, "no_patient_data": False},
+            "missing attestation": {k: v for k, v in self.body.items() if k != "no_patient_data"},
+            "extra field": {**self.body, "admin": True},
+            "bad speaker": {**self.body, "turns": [{"speaker": "DR", "text": "x"}]},
+            "empty text": {**self.body, "turns": [{"speaker": "CG", "text": "   "}]},
+            "text too long": {**self.body, "turns": [{"speaker": "CG", "text": "a" * (live.MAX_TEXT + 1)}]},
+            "too many turns": {**self.body, "turns": turns(*["x"] * live.MAX_TURNS)},
+            "unknown reader": {**self.body, "reader": "gpt"},
+            "bad window": {**self.body, "window": 0},
+        }
+        for name, body in cases.items():
+            with self.subTest(name):
+                r = self.c.post("/api/score", json=body)
+                self.assertEqual(r.status_code, 422, r.text)
+                self.assertEqual(r.json()["error"], "invalid request")
+
+    def test_rate_limit(self):
+        c = client(service(rate=2))
+        codes = [c.post("/api/score", json=self.body).status_code for _ in range(3)]
+        self.assertEqual(codes, [200, 200, 429])
+
+
+class Scoring(unittest.TestCase):
+    def test_readings_quantities_and_locked_decisions(self):
+        reader = FakeReader(load_registry())
+        c = client(service(reader=reader))
+        locked = (None, "default_urgency is not set yet (TODO in configs/)")  # independent of the real rules.yaml
+        with mock.patch.object(live.LiveService, "study", return_value=locked):
+            r = c.post("/api/score", json={"reader": "jev", "turns": turns("জ্বর তিন দিন ধরে"),
+                                           "no_patient_data": True, "seq": 7})
+        self.assertEqual(r.status_code, 200, r.text)
+        body = r.json()
+        self.assertEqual(body["seq"], 7)
+        self.assertEqual(body["readings"]["fever"]["present"], 0.9)
+        self.assertEqual(body["quantities"]["fever_days"], {"span": "তিন দিন", "value": 3.0, "unit": "days"})
+        self.assertNotIn("fever_days", body["readings"])
+        self.assertFalse(body["decision"]["available"])
+        self.assertIn("not set yet", body["decision"]["reason"])
+        self.assertEqual(body["calls"][0]["model_version"], "fake-1")
+
+    def test_text_is_normalized_and_window_applies(self):
+        reader = FakeReader(load_registry())
+        c = client(service(reader=reader))
+        body = {"reader": "jev", "turns": turns("  জ্বর \n আছে ", "কাশি"), "window": 1, "no_patient_data": True}
+        r = c.post("/api/score", json=body)
+        self.assertEqual(r.json()["window"], [2, 2])
+        self.assertEqual(reader.seen[-1], ["কাশি"])
+        c.post("/api/score", json={**body, "window": None})
+        self.assertEqual(reader.seen[-1], ["কী সমস্যা?", "জ্বর আছে", "কাশি"])
+
+    def test_reader_not_ready_or_failing(self):
+        svc = service()
+        del svc.readers["jev"]
+        svc.reader_state["jev"] = {"status": "unavailable", "detail": "set OPENROUTER_API_KEY"}
+        r = client(svc).post("/api/score", json={"reader": "jev", "turns": turns("x"), "no_patient_data": True})
+        self.assertEqual(r.status_code, 503)
+        self.assertIn("OPENROUTER_API_KEY", r.json()["error"])
+        failing = service(reader=FakeReader(load_registry(), fail=RuntimeError("Jev HTTP 502")))
+        r = client(failing).post("/api/score", json={"reader": "jev", "turns": turns("x"), "no_patient_data": True})
+        self.assertEqual(r.status_code, 502)
+        self.assertIn("Jev HTTP 502", r.json()["error"])
+
+    def test_unexpected_error_is_not_leaked(self):
+        svc = service(reader=FakeReader(load_registry(), fail=KeyError("internal detail")))
+        c = TestClient(live.create_app(svc, 8765), base_url=BASE, raise_server_exceptions=False)
+        with self.assertLogs("triage.live", level="ERROR"):  # logged on the server, not sent to the page
+            r = c.post("/api/score", json={"reader": "jev", "turns": turns("x"), "no_patient_data": True})
+        self.assertEqual(r.status_code, 500)
+        self.assertNotIn("internal detail", r.text)
+
+
+class SmartReaders(unittest.TestCase):
+    def test_lexical_reader_is_always_ready_and_returns_evidence(self):
+        c = client(service())
+        st = c.get("/api/status").json()["readers"]
+        self.assertEqual(st["lexical"]["status"], "ready")
+        self.assertEqual(st["jev-smart"]["status"], "ready")
+        self.assertEqual(st["laya-smart"]["status"], "unavailable")
+        r = c.post("/api/score", json={"reader": "lexical", "turns": turns("তিন দিন ধরে জ্বর, কাশি নেই।"),
+                                       "no_patient_data": True})
+        self.assertEqual(r.status_code, 200, r.text)
+        body = r.json()
+        self.assertGreater(body["readings"]["fever"]["present"], 0.8)
+        self.assertGreater(body["readings"]["cough"]["absent"], 0.8)
+        self.assertGreater(body["readings"]["rash"]["not_discussed"], 0.8)
+        self.assertEqual(body["quantities"]["fever_days"]["value"], 3.0)
+        self.assertEqual(body["evidence"]["cough"][0]["polarity"], "absent")
+
+    def test_text_is_nfc_normalized(self):
+        import unicodedata
+        reader = FakeReader(load_registry())
+        c = client(service(reader=reader))
+        decomposed = unicodedata.normalize("NFD", "হয়েছে")
+        c.post("/api/score", json={"reader": "jev", "turns": turns(decomposed), "no_patient_data": True})
+        self.assertEqual(reader.seen[-1][-1], unicodedata.normalize("NFC", "হয়েছে"))
+
+
+class Decisions(unittest.TestCase):
+    """With rules configured (SYNTHETIC fixtures, not clinical), the same call yields decisions."""
+
+    def test_decisions_when_rules_exist(self):
+        class FakeStudy:
+            registry, rules, params, seed = REG, RULES, PARAMS, 0
+            engine = Engine(REG, RULES, PARAMS, n_samples=1000, seed=0)
+        svc = service(reader=FakeReader(REG), registry=REG)
+        with mock.patch.object(live.LiveService, "study", return_value=(FakeStudy(), None)):
+            c = client(svc)
+            r = c.post("/api/score", json={"reader": "jev", "turns": turns("hello", "d"), "no_patient_data": True})
+            d = r.json()["decision"]
+            self.assertTrue(d["available"], d)
+            self.assertEqual(d["urgency"], "GO_NOW")                     # only danger sign d: invariant 2
+            self.assertIn("go_now:d", d["overrides"])
+            self.assertEqual([x["turn"] for x in d["timeline"]], [1, 2])
+            self.assertEqual(d["timeline"][-1]["p_urgency"], d["p_urgency"])   # page shows per-turn change
+            el = d["expected_loss"]
+            self.assertEqual(set(el["urgency"]), set(d["p_urgency"]))
+            self.assertEqual(FakeStudy.engine.labels(d["p_isolate"], d["p_urgency"])[1],   # label = lowest loss
+                             min(el["urgency"], key=el["urgency"].get))
+            self.assertIn(d["next_question"], {"a", "b", "rash", "q", None})
+            self.assertTrue(c.get("/api/status").json()["decisions"]["available"])
+
+    def test_a_question_group_offers_only_signs_not_answered_yet(self):
+        svc = client(service())
+        ask = lambda *t: svc.post("/api/score", json={"reader": "lexical", "turns": list(t), "no_patient_data": True}).json()["decision"]  # noqa: E731
+        first = [{"speaker": "CG", "text": "তিন দিন ধরে জ্বর।"}]
+        before = ask(*first)["next_question_members"]
+        self.assertEqual(before[0], "convulsions")
+        after = ask(*first, {"speaker": "HW", "text": "বাচ্চার কি খিঁচুনি হয়েছে?"}, {"speaker": "CG", "text": "না।"})
+        self.assertEqual(after["next_question_members"], before[1:])
+        asked = {f["id"]: f["question_bn"] for f in svc.get("/api/status").json()["findings"]}
+        self.assertEqual([f for f, q in asked.items() if not q], [])  # every question has a spoken wording
+
+    def test_a_question_already_put_to_the_caregiver_is_not_suggested_again(self):
+        svc = client(service())
+        ask = lambda *t: svc.post("/api/score", json={"reader": "lexical", "turns": list(t), "no_patient_data": True}).json()["decision"]  # noqa: E731
+        first = {"speaker": "CG", "text": "তিন দিন ধরে জ্বর।"}
+        for question in ("বাচ্চার কি খিঁচুনি হয়েছে?", "বাচ্চার কি খিঁচুনি হয়েছে।"):  # typed, and as speech recognition writes it
+            d = ask(first, {"speaker": "HW", "text": question}, {"speaker": "CG", "text": "কী বললেন?"})
+            self.assertEqual(d["findings"]["convulsions"], "not_discussed")  # the answer said nothing
+            self.assertNotIn("convulsions", [d["next_question"], *d["next_question_members"]])
+
+
+class FiredRules(unittest.TestCase):
+    """B1: the rules behind each decision, on the real configs (offline lexical reader)."""
+
+    def score(self, text):
+        c = client(service())
+        r = c.post("/api/score", json={"reader": "lexical", "turns": [{"speaker": "CG", "text": text}],
+                                       "no_patient_data": True})
+        return r.json()["decision"]
+
+    def test_reference_call(self):  # build plan, section 10
+        d = self.score("আমার বাচ্চার তিন দিন ধরে জ্বর, গায়ে লাল দানা উঠেছে, কাশিও আছে। খিঁচুনি হয়নি।")
+        ids = [f["id"] for f in d["fired"]]
+        self.assertEqual(ids, ["ISO-PH-1", "URG-PH-13"])
+        self.assertEqual((d["isolate"], d["urgency"]), (True, "GO_NOW"))
+        iso, urg = d["fired"]
+        self.assertIsNone(iso["then"])
+        self.assertEqual((urg["then"], urg["source"]["printed_page"]), ("GO_NOW", 20))
+        self.assertIn("quote", urg["source"])
+
+    def test_one_danger_sign(self):
+        d = self.score("বাচ্চার খিঁচুনি হয়েছে।")
+        self.assertEqual([f["id"] for f in d["fired"]], ["URG-PH-1"])
+        self.assertEqual(d["urgency"], "GO_NOW")
+
+    def test_unknown_number_never_fires(self):
+        rules = {"isolate_rules": [], "urgency_rules": [{"id": "U", "when": {"fever": "present", "age": {"<": 3}},
+                                                         "then": "GO_NOW"}]}
+        fired = lambda age: [r["id"] for r in live.fired_rules(rules, {"fever": "present"}, {"age": age})]  # noqa: E731
+        self.assertEqual(fired(None), [])
+        self.assertEqual(fired(2), ["U"])
+        self.assertEqual(fired(3), [])
+        self.assertEqual(live.fired_rules(rules, {"fever": "absent"}, {"age": 1}), [])
+
+
+class RulesEditor(unittest.TestCase):
+    """Settings > Clinical rules: invalid YAML is refused and leaves the file untouched."""
+
+    def test_save_validates_before_writing(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "rules.yaml"
+            original = live.RULES_FILE.read_text(encoding="utf-8")
+            path.write_text(original, encoding="utf-8")
+            with mock.patch.object(live, "RULES_FILE", path):
+                c = client(service())
+                self.assertEqual(c.get("/api/rules").json()["text"], original)
+                bad = original.replace("when: {convulsions: present}", "when: {no_such_finding: present}")
+                r = c.post("/api/rules", json={"text": bad})
+                self.assertEqual(r.status_code, 422)
+                self.assertIn("unknown finding", r.json()["error"])
+                self.assertEqual(c.post("/api/rules", json={"text": "[unclosed"}).status_code, 422)
+                self.assertEqual(path.read_text(encoding="utf-8"), original)
+                self.assertFalse(path.with_name("rules.yaml.tmp").exists())
+                good = original.replace("value: 0.7", "value: 0.75")
+                r = c.post("/api/rules", json={"text": good})
+                self.assertEqual(r.status_code, 200, r.text)
+                self.assertEqual(path.read_text(encoding="utf-8"), good)
+
+
+class SpeechToText(unittest.TestCase):
+    """/api/stt: attestation, WAV only, known engines, each engine's text or error returned."""
+
+    def test_guards_and_results(self):
+        from triage import speech
+        wav = speech.write_wav(__import__("numpy").zeros(1600), 16000)
+        c = client(service())
+        url = "/api/stt?engine=groq-whisper-v3&compare=gemini-transcribe"
+        hdr = {"Content-Type": "audio/wav", "X-No-Patient-Data": "true"}
+        self.assertEqual(c.post(url, content=wav, headers={"Content-Type": "audio/wav"}).status_code, 400)
+        self.assertEqual(c.post(url, content=b"not a wav file", headers=hdr).status_code, 422)
+        self.assertEqual(c.post("/api/stt?engine=nope", content=wav, headers=hdr).status_code, 422)
+        self.assertEqual(c.post(url, json={"x": 1}).status_code, 415)  # JSON is not audio
+
+        def fake(audio, engine, bias, cache_prefix=""):
+            if engine == "gemini-transcribe":
+                raise RuntimeError("daily quota exhausted")
+            return {"text": "জ্বর আছে", "engine": engine}
+        with mock.patch.object(speech, "transcribe", side_effect=fake):
+            r = c.post(url, content=wav, headers=hdr)
+        self.assertEqual(r.status_code, 200, r.text)
+        main, other = r.json()["results"]
+        self.assertEqual((main["engine"], main["text"]), ("groq-whisper-v3", "জ্বর আছে"))
+        self.assertIn("quota", other["error"])                         # reported, not hidden
+
+
+class Uploads(unittest.TestCase):
+    """/api/upload: attestation, audio only, transcription by piece, deletion. Audio is generated tones."""
+    HDR = {"Content-Type": "application/octet-stream", "X-No-Patient-Data": "true"}
+
+    def setUp(self):
+        from triage import localasr
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name) / "up"
+        for target, name, kw in ((live, "UPLOADS", {"new": self.dir}),
+                                 (localasr, "cuts", {"return_value": [(0.1, 0.5), (0.6, 0.9)]})):
+            patch = mock.patch.object(target, name, **kw)
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.c = client(service(rate=1))
+
+    @staticmethod
+    def tone(rate=8000, seconds=1.0):
+        import numpy as np
+        from triage.speech import write_wav
+        return write_wav(0.3 * np.sin(np.arange(int(rate * seconds)) * 0.3), rate)
+
+    def upload(self):
+        if not shutil.which("ffmpeg"):
+            self.skipTest("ffmpeg not installed")
+        r = self.c.post("/api/upload", content=self.tone(), headers=self.HDR)
+        self.assertEqual(r.status_code, 200, r.text)
+        return r.json()
+
+    def test_refused_uploads_leave_nothing_behind(self):
+        no_gate = {"Content-Type": "application/octet-stream"}
+        self.assertEqual(self.c.post("/api/upload", content=b"x", headers=no_gate).status_code, 400)
+        self.assertEqual(self.c.post("/api/upload", json={}).status_code, 415)
+        big = {**self.HDR, "content-length": str(live.MAX_UPLOAD + 1)}
+        self.assertEqual(self.c.post("/api/upload", content=b"x", headers=big).status_code, 413)
+        if shutil.which("ffmpeg"):
+            playlist = b"#EXTM3U\n#EXTINF:1,\nC:/Windows/win.ini\n"  # would make ffmpeg open another file
+            for body in (b"not audio", playlist):
+                r = self.c.post("/api/upload", content=body, headers=self.HDR)
+                self.assertEqual(r.status_code, 422, r.text)
+        self.assertEqual(list(self.dir.glob("*")), [])
+
+    def test_upload_play_transcribe_delete(self):
+        from triage import localasr, speech
+        up = self.upload()
+        self.assertAlmostEqual(up["seconds"], 1.0, places=1)
+        self.assertEqual(up["segments"], [[0.1, 0.5], [0.6, 0.9]])
+        self.assertEqual([f.name for f in (self.dir / up["id"]).iterdir()], ["audio.wav"])  # the original is not kept
+        x, rate = speech.read_wav(self.c.get(f"/api/uploads/{up['id']}/audio").content)
+        self.assertEqual(rate, 16000)
+        url = f"/api/uploads/{up['id']}/stt"
+        body = {"start": 0.1, "end": 0.5, "engine": "local-conformer", "no_patient_data": True}
+        with mock.patch.object(localasr, "transcribe", return_value="জ্বর আছে") as tr, \
+                mock.patch.object(speech, "cached_call") as cache:
+            for _ in range(3):  # the local engine is free: the rate limit (1 a minute here) does not apply
+                r = self.c.post(url, json=body)
+                self.assertEqual(r.json()["results"][0]["text"], "জ্বর আছে", r.text)
+            self.assertAlmostEqual(len(speech.read_wav(tr.call_args.args[0])[0]) / 16000, 0.4, places=2)
+            cache.assert_not_called()  # nothing of the recording is written to cache/ or logs/
+        for bad in ({"no_patient_data": False}, {"engine": "nope"}, {"end": 0.1}, {"end": 100}):
+            self.assertEqual(self.c.post(url, json={**body, **bad}).status_code, 422, bad)
+        self.assertEqual(self.c.post("/api/uploads/delete", json={"id": up["id"]}).json(), {"deleted": 1})
+        self.assertEqual(self.c.get(f"/api/uploads/{up['id']}/audio").status_code, 404)
+
+    def test_ids_cannot_leave_the_upload_folder(self):
+        self.upload()
+        self.assertEqual(self.c.post("/api/uploads/delete", json={"id": "../up"}).status_code, 422)
+        self.assertIn(self.c.get("/api/uploads/..%2F..%2Fsecret/audio").status_code, (404, 422))
+        self.assertEqual(self.c.post("/api/uploads/delete", json={}).json(), {"deleted": 1})
+
+    def test_missing_model_is_explained(self):
+        from triage import localasr
+        with mock.patch.dict("os.environ", {"LOCAL_ASR_DIR": str(self.dir / "none")}):
+            self.assertIn("unavailable: ", self.c.get("/api/status").json()["stt"]["local-conformer"])
+            with self.assertRaises(RuntimeError):
+                localasr.transcribe(self.tone())
+
+
+class LocalAsr(unittest.TestCase):
+    def test_short_pauses_are_joined_up_to_the_limit(self):
+        from triage.localasr import join
+        self.assertEqual(join([(0, 2), (2.3, 4), (6, 7)]), [(0, 4), (6, 7)])
+        self.assertEqual(join([(0, 10), (10.2, 16)]), [(0, 10), (10.2, 16)])
+        self.assertEqual(join([]), [])
+
+
+class PaidReader(FakeReader):
+    """A remote reader that reports a cost per new call, like Jev."""
+    remote = True
+
+    def __init__(self, registry, cost):
+        super().__init__(registry)
+        self.cost = cost
+
+    def read(self, turns, fids):
+        readings, records = super().read(turns, fids)
+        return readings, [{**records[0], "cost_usd": self.cost}]
+
+
+class DailyCap(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.spend_file = self.tmp / "spend.json"
+        for p in (mock.patch.object(live, "SPEND_FILE", self.spend_file),
+                  mock.patch.dict("os.environ", {"TRIAGE_DAILY_CAP_USD": "0.10"}),
+                  # decisions() would re-read the call and charge again: no rules here
+                  mock.patch.object(live.LiveService, "study", return_value=(None, "no rules in this test"))):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def post(self, c, reader="jev"):
+        return c.post("/api/score", json={"reader": reader, "turns": turns("জ্বর"), "no_patient_data": True})
+
+    def test_cap_refuses_the_call_with_402(self):
+        fake = PaidReader(load_registry(), cost=0.10)
+        c = client(service(reader=fake))
+        self.assertEqual(self.post(c).status_code, 200)
+        r = self.post(c)
+        self.assertEqual(r.status_code, 402)
+        self.assertEqual(r.json()["error"], "daily spending cap reached: $0.10 of $0.10 spent today (UTC). "
+                                            "Raise TRIAGE_DAILY_CAP_USD in .env and restart, or wait until tomorrow.")
+        self.assertEqual(len(fake.seen), 1)  # refused before any call to the reader
+
+    def test_spend_accumulates_and_survives_a_restart(self):
+        c = client(service(reader=PaidReader(load_registry(), cost=0.04)))
+        self.assertEqual(self.post(c).status_code, 200)
+        self.assertEqual(self.post(c).status_code, 200)
+        self.assertAlmostEqual(json.loads(self.spend_file.read_text())["usd"], 0.08)
+        restarted = service(reader=PaidReader(load_registry(), cost=0.04))  # a new process, same file
+        self.assertEqual(restarted.status()["spend"], {"today_usd": 0.08, "cap_usd": 0.10})
+        c2 = client(restarted)
+        self.assertEqual(self.post(c2).status_code, 200)  # 0.08 < 0.10: the call that crosses the cap is allowed
+        self.assertEqual(self.post(c2).status_code, 402)  # 0.12 >= 0.10
+
+    def test_a_new_day_starts_at_zero(self):
+        self.spend_file.write_text(json.dumps({"date": "2000-01-01", "usd": 9.0}))
+        svc = service(reader=PaidReader(load_registry(), cost=0.05))
+        self.assertEqual(svc.status()["spend"]["today_usd"], 0.0)
+        self.assertEqual(self.post(client(svc)).status_code, 200)
+        saved = json.loads(self.spend_file.read_text())
+        self.assertEqual(saved["date"], datetime.now(timezone.utc).date().isoformat())
+        self.assertAlmostEqual(saved["usd"], 0.05)
+
+    def test_non_remote_readers_are_never_capped(self):
+        self.spend_file.write_text(json.dumps({"date": datetime.now(timezone.utc).date().isoformat(), "usd": 5.0}))
+        svc = service(reader=PaidReader(load_registry(), cost=0.0))
+        svc.readers["lexical"] = FakeReader(svc.registry)  # remote is False
+        self.assertEqual(self.post(client(svc), reader="lexical").status_code, 200)
+        self.assertEqual(self.post(client(svc), reader="jev").status_code, 402)  # the same spend caps jev
+
+
+class Scripts(unittest.TestCase):
+    def test_bad_expectation_fails_at_startup(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "s.yaml"
+            p.write_text("version: t\nscripts:\n  - id: x\n    title: x\n    variant: bangla\n    tags: []\n"
+                         "    lines:\n      - {speaker: CG, text: hi, expect: {fever: maybe}}\n"
+                         "    source: {author: t}\n    status: PENDING_CLINICIAN_REVIEW\n", encoding="utf-8")
+            with self.assertRaises(ConfigError):
+                live.load_scripts(load_registry(), p)
+
+
+if __name__ == "__main__":
+    unittest.main()

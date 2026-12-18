@@ -1,0 +1,38 @@
+{
+ "kernel": "laya-recipe",
+ "issue": "3: training recipe sweep (E23), phase 1",
+ "jobs": [
+  {
+   "name": "rec-base",
+   "args": "--epochs 2 --seed 0 --extra-calls data/train_bn/pool.jsonl"
+  },
+  {
+   "name": "rec-lrenc15",
+   "args": "--epochs 2 --seed 0 --lr-encoder 1.5e-5 --extra-calls data/train_bn/pool.jsonl"
+  },
+  {
+   "name": "rec-lrenc40",
+   "args": "--epochs 2 --seed 0 --lr-encoder 4e-5 --extra-calls data/train_bn/pool.jsonl"
+  },
+  {
+   "name": "rec-ep3",
+   "args": "--epochs 3 --seed 0 --extra-calls data/train_bn/pool.jsonl"
+  },
+  {
+   "name": "rec-smart03",
+   "args": "--epochs 2 --seed 0 --smart-share 0.3 --extra-calls data/train_bn/pool.jsonl"
+  },
+  {
+   "name": "rec-smart08",
+   "args": "--epochs 2 --seed 0 --smart-share 0.8 --extra-calls data/train_bn/pool.jsonl"
+  },
+  {
+   "name": "rec-tpl12k",
+   "args": "--epochs 2 --seed 0 --train-limit 12000 --extra-calls data/train_bn/pool.jsonl"
+  },
+  {
+   "name": "rec-lrhead2e4",
+   "args": "--epochs 2 --seed 0 --lr-head 2e-4 --extra-calls data/train_bn/pool.jsonl"
+  }
+ ]
+}

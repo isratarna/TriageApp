@@ -1,0 +1,16 @@
+# M8 final run on the locked test split. Refuses to start unless: every config item is
+# APPROVED, the test lock verifies, docs/preregistration.md says "Status: REGISTERED", and no
+# run with this name exists. Systems and settings must match the pre-registration exactly.
+#   python -m triage run experiments/final_test.yaml
+name: final_test
+mode: final
+splits: [test]
+window: 6
+reference: laya
+calibration_from: runs/dev_replay/calibration.json
+systems:
+  - {name: laya, kind: pipeline, reader: laya, temperature_from: runs/dev_replay/calibration.json}
+  - {name: jev, kind: pipeline, reader: jev, backend: {via: openrouter}, temperature_from: runs/dev_replay/calibration.json}
+  - {name: oracle, kind: pipeline, reader: oracle}
+  - {name: checklist, kind: pipeline, reader: checklist}
+  - {name: llm-e2e, kind: llm, provider: anthropic, model: claude-opus-5}

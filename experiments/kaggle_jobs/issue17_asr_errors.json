@@ -1,0 +1,11 @@
+{
+ "kernel": "t24-asr-errors",
+ "issue": "17: Laya r3n on clean text and on the offline recogniser's text of the dev calls, for the error analysis",
+ "real": true,
+ "local_asr": true,
+ "sources": ["aalveeaarham2003/laya-r3n"],
+ "jobs": [
+  {"name": "t24-r3n-s0", "from": "r3n-s0.zip", "readers": "laya-ft laya-ft-smart lexical", "bench": ["real-dev-b", "real-dev-a"], "conditions": "clean local-asr"},
+  {"name": "t24-r3n-s1", "from": "r3n-s1.zip", "readers": "laya-ft laya-ft-smart lexical", "bench": ["real-dev-b", "real-dev-a"], "conditions": "clean local-asr"}
+ ]
+}

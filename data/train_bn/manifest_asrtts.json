@@ -1,0 +1,27 @@
+{
+ "file": "pool_asrtts.jsonl",
+ "sha256": "dd5bdc44a6dc6fe66c4684310db523897eb85a4277fdc44269b17ae46dda5ffe",
+ "calls": 1335,
+ "split": {
+  "train": 1198,
+  "dev": 137
+ },
+ "words": 211454,
+ "word_error_rate": 0.375,
+ "ci95": [
+  0.368,
+  0.383
+ ],
+ "turns": 15209,
+ "empty_turns": 14,
+ "sample_seed": 19,
+ "snr_db": "5",
+ "sources": {
+  "pool.jsonl": 667,
+  "pool_v2.jsonl": 155,
+  "pool_v3.jsonl": 513
+ },
+ "speech": "sulabhkatiyar/indic-tiny-tts-bengali 7e1ca2947179f676e964de3dc9ff484c6948f71a, CC-BY-4.0",
+ "recogniser": "kazalbrur/bangla-asr-conformer-120m-dialects b6c23d330a6b1cf8ff08af9f875298f9b485bff9, int8 ONNX (t24_recognisers.py current)",
+ "script": "experiments/asr_tts.py"
+}

@@ -1,0 +1,310 @@
+# Synthetic training grammar v1 for fine-tuning a reader (python -m triage synth / finetune).
+# SYNTHETIC, engineer-written (not a native speaker); no patient data. Native-speaker review pending.
+#
+# Each finding lists whole clauses a caregiver might say when the finding is PRESENT or ABSENT,
+# in Bangla script (bn), romanized Bangla (rom) and English words inside Bangla (cm: code-mixed),
+# and questions a health worker might ask (ask_bn, ask_rom). {S} is an optional subject
+# ("ওর ", "আমার মেয়ের ", ...). The generator (src/triage/synth.py) composes calls from these and
+# knows the true label of every finding, so labels never come from the lexicon or a model.
+#
+# Splits: every phrase, opener and connector is assigned to train or held-out by a hash of its
+# text, so the test split contains phrasings never seen in training (and dialogue structures in
+# new combinations). The hand-written probes (data/bench/probe_v*.yaml) are never used here.
+version: 1
+
+subjects:
+  bn: ["", "ওর ", "আমার ছেলের ", "আমার মেয়ের ", "বাচ্চার ", "বাবুর ", "মেয়েটার ", "ছেলেটার "]
+  rom: ["", "or ", "amar cheler ", "amar meyer ", "bacchar ", "babur "]
+
+openers:
+  bn: ["", "আপা, ", "জি, ", "ভাই, ", "দেখেন, ", "আসলে ", "শোনেন, ", "ইয়ে, "]
+  rom: ["", "apa, ", "ji, ", "bhai, ", "asole "]
+
+connectors:
+  bn: ["। ", ", ", " আর ", ", তারপর ", "। আবার ", ", সাথে ", "। এছাড়া "]
+  contrast_bn: [", কিন্তু ", "। তবে ", ", কিন্তু ", ", অথচ "]
+  rom: [". ", ", ", " ar ", ", tarpor "]
+  contrast_rom: [", kintu ", ". tobe "]
+
+hedges:
+  bn: ["মনে হয় ", "ঠিক বুঝতেছি না, ", "মনে হচ্ছে ", "হয়তো "]
+  rom: ["mone hoy ", "thik bujhtesi na, "]
+
+answers:
+  yes_bn: ["হ্যাঁ।", "জি।", "জি, আছে।", "হ্যাঁ আছে।", "হুম।", "জি হ্যাঁ।", "হ্যাঁ, হয়েছে।"]
+  no_bn: ["না।", "জি না।", "না, নাই।", "নাহ।", "না না।", "জি না, নেই।", "একদম না।"]
+  yes_rom: ["ha.", "ji.", "ha ache.", "hmm."]
+  no_rom: ["na.", "ji na.", "na nai.", "nah."]
+
+# Things that are NOT findings of this child: they must stay not_discussed.
+distractors:
+  bn: ["হামের টিকা দেওয়া আছে।", "ওর বড় ভাইয়ের গত মাসে জ্বর ছিল, এখন ভালো।", "মাথা ব্যথা করছে বলছে।",
+       "রক্ত পরীক্ষা এখনো করাইনি।", "ডাক্তারের কাছে যাওয়ার কথা ভাবছি।", "রাতে ঘুম কম হচ্ছে।",
+       "খাওয়া দাওয়া একটু কম।", "স্কুলে যাচ্ছে না কয়দিন।", "পাশের বাসার বাচ্চার ঠান্ডা লেগেছিল।",
+       "ওষুধ দিয়েছি কিন্তু কমছে না।"]
+  rom: ["hamer tika deoa ache.", "matha betha korche.", "rokto porikkha kori nai.", "ghum kom hocche."]
+
+# Entailments applied to labels: a finding stated with this polarity also sets these.
+implies:
+  vomits_everything: {present: {persistent_vomiting: present}}
+  persistent_vomiting: {absent: {vomits_everything: absent}}
+
+findings:
+  fever:
+    bn_present: ["{S}জ্বর", "{S}খুব জ্বর", "{S}গা গরম", "{S}শরীর গরম হয়ে আছে", "{S}জ্বর আসছে বারবার",
+                 "{S}জ্বর আছে", "{S}গা পুড়ে যাচ্ছে জ্বরে", "{S}তাপমাত্রা অনেক বেশি", "{S}জ্বর উঠছে",
+                 "{S}রাতে জ্বর বাড়ে", "{S}গায়ে জ্বর", "{S}জ্বর কমছে না"]
+    bn_absent: ["{S}জ্বর নেই", "{S}জ্বর নাই", "{S}গা গরম না", "{S}জ্বর আসেনি", "{S}কোনো জ্বর নেই",
+                "{S}শরীর ঠান্ডাই আছে, জ্বর নেই", "{S}জ্বর হয়নি"]
+    rom_present: ["{S}jor", "{S}khub jor", "{S}gaa gorom", "{S}jor ache", "{S}jor ashche"]
+    rom_absent: ["{S}jor nai", "{S}jor nei", "{S}gaa gorom na"]
+    cm_present: ["{S}fever আছে", "{S}high fever", "{S}temperature বেশি", "{S}fever উঠছে"]
+    cm_absent: ["{S}fever নাই", "{S}fever নেই", "{S}temperature normal"]
+    ask_bn: ["জ্বর আছে?", "গা গরম?", "জ্বর কি আছে?", "জ্বর এসেছে?"]
+    ask_rom: ["jor ache?", "gaa gorom?"]
+
+  rash:
+    bn_present: ["{S}গায়ে দানা উঠেছে", "{S}শরীরে লাল লাল দানা", "{S}গায়ে র‍্যাশ", "{S}পিঠে ফুসকুড়ি উঠছে",
+                 "{S}মুখে আর গায়ে লাল দাগ", "{S}গায়ে গুটি গুটি কিছু বের হয়েছে", "{S}সারা গায়ে লালচে দানা",
+                 "{S}কানের পেছনে দানা দেখা দিয়েছে", "{S}হাতে পায়ে লাল ফুসকুড়ি", "{S}চামড়ায় লাল দাগ উঠছে"]
+    bn_absent: ["{S}গায়ে কোনো দানা নেই", "{S}দানা ওঠেনি", "{S}র‍্যাশ নাই", "{S}গায়ে কিছু বের হয়নি",
+                "{S}চামড়ায় কোনো দাগ নেই", "{S}এখনো দানা দেখিনি"]
+    rom_present: ["{S}gaye dana uthse", "{S}lal lal dana", "{S}gaye rash", "{S}fuskuri uthse"]
+    rom_absent: ["{S}gaye dana nai", "{S}dana uthe nai", "{S}rash nai"]
+    cm_present: ["{S}body-তে rash", "{S}red spots উঠেছে", "{S}skin-এ rash"]
+    cm_absent: ["{S}rash নাই", "{S}কোনো spots নাই"]
+    ask_bn: ["গায়ে দানা উঠেছে?", "র‍্যাশ আছে?", "গায়ে কিছু দেখছেন?", "শরীরে লাল দাগ?"]
+    ask_rom: ["gaye dana?", "rash ache?"]
+
+  cough:
+    bn_present: ["{S}কাশি", "{S}খুব কাশি হচ্ছে", "{S}খুকখুক কাশি", "{S}রাতে কাশি বাড়ে", "{S}কাশি আছে",
+                 "{S}শুকনা কাশি", "{S}কাশি থামছে না"]
+    bn_absent: ["{S}কাশি নেই", "{S}কাশি নাই", "{S}কাশি হয়নি", "{S}কোনো কাশি নেই", "{S}কাশছে না"]
+    rom_present: ["{S}kashi", "{S}khub kashi", "{S}kashi ache", "{S}kashi hocche"]
+    rom_absent: ["{S}kashi nai", "{S}kashi nei", "{S}kashi hoy nai"]
+    cm_present: ["{S}cough আছে", "{S}dry cough", "{S}cough হচ্ছে"]
+    cm_absent: ["{S}cough নাই", "{S}cough নেই"]
+    ask_bn: ["কাশি আছে?", "কাশি হচ্ছে?", "কাশে?"]
+    ask_rom: ["kashi ache?", "kashi hoy?"]
+
+  runny_nose:
+    bn_present: ["{S}সর্দি", "{S}নাক দিয়ে পানি পড়ছে", "{S}নাক বন্ধ হয়ে আছে", "{S}সর্দি লেগেছে",
+                 "{S}নাক দিয়ে সর্দি ঝরছে", "{S}নাক টানছে খুব"]
+    bn_absent: ["{S}সর্দি নেই", "{S}নাক দিয়ে পানি পড়ে না", "{S}সর্দি নাই", "{S}নাকে কোনো সমস্যা নেই"]
+    rom_present: ["{S}sordi", "{S}nak diye pani porche", "{S}sordi lagse"]
+    rom_absent: ["{S}sordi nai", "{S}nak diye pani pore na"]
+    cm_present: ["{S}runny nose", "{S}cold লেগেছে", "{S}nose দিয়ে পানি"]
+    cm_absent: ["{S}runny nose নাই", "{S}cold নাই"]
+    ask_bn: ["সর্দি আছে?", "নাক দিয়ে পানি পড়ে?"]
+    ask_rom: ["sordi ache?"]
+
+  red_eyes:
+    bn_present: ["{S}চোখ লাল", "{S}চোখ দুটো লাল হয়ে আছে", "{S}চোখ লাল লাল", "{S}চোখ দিয়ে পানি পড়ে, লাল",
+                 "{S}চোখ লালচে", "{S}চোখ জ্বালা করে আর লাল", "{S}চোখ ফুলে লাল হয়ে গেছে"]
+    bn_absent: ["{S}চোখ লাল না", "{S}চোখ ঠিক আছে", "{S}চোখে কোনো সমস্যা নেই", "{S}চোখ লাল হয়নি"]
+    rom_present: ["{S}chokh lal", "{S}chokh lal hoye ache"]
+    rom_absent: ["{S}chokh lal na", "{S}chokh thik ache"]
+    cm_present: ["{S}eyes red", "{S}red eyes", "{S}eye লাল"]
+    cm_absent: ["{S}eyes normal", "{S}eye-এ problem নাই"]
+    ask_bn: ["চোখ লাল?", "চোখের কোনো সমস্যা?", "চোখ লাল হয়েছে?"]
+    ask_rom: ["chokh lal?"]
+
+  measles_contact:
+    bn_present: ["পাশের বাসার বাচ্চার হাম হয়েছে", "ওর স্কুলে কয়েকজনের হাম হয়েছিল", "চাচাতো ভাইয়ের হাম ছিল গত সপ্তাহে",
+                 "আমাদের পাড়ায় হামের রোগী আছে", "এক বাচ্চার সাথে খেলছিল, ওর হাম ছিল", "বাড়িতে আরেকজনের হাম উঠেছে"]
+    bn_absent: ["আশেপাশে কারো হাম হয়নি", "কারো হাম আছে বলে জানি না, কেউ নেই", "এলাকায় কারো হাম নাই",
+                "হামের কোনো রোগী আশেপাশে নেই"]
+    rom_present: ["pasher basar bacchar ham hoise", "school e ham hoise koyekjoner"]
+    rom_absent: ["karo ham hoy nai", "ashepashe karo ham nai"]
+    cm_present: ["neighbour-এর বাচ্চার measles হয়েছে", "school-এ measles case আছে"]
+    cm_absent: ["কারো measles নাই আশেপাশে"]
+    ask_bn: ["আশেপাশে কারো হাম হয়েছে?", "হামের রোগীর কাছে গিয়েছিল?"]
+    ask_rom: ["ashepashe karo ham hoise?"]
+
+  breathing_difficulty:
+    bn_present: ["{S}শ্বাসকষ্ট হচ্ছে", "{S}শ্বাস নিতে কষ্ট হয়", "{S}দম নিতে পারছে না ঠিকমতো",
+                 "{S}শ্বাসের কষ্ট", "{S}শ্বাস আটকে আসছে"]
+    bn_absent: ["{S}শ্বাসকষ্ট নেই", "{S}শ্বাস নিতে কোনো কষ্ট নেই", "{S}শ্বাস স্বাভাবিক", "{S}শ্বাসের কোনো সমস্যা নাই"]
+    rom_present: ["{S}shash koshto hocche", "{S}shash nite koshto"]
+    rom_absent: ["{S}shash koshto nai", "{S}shash thik ache"]
+    cm_present: ["{S}breathing problem আছে", "{S}breathing-এ কষ্ট"]
+    cm_absent: ["{S}breathing normal", "{S}breathing problem নাই"]
+    ask_bn: ["শ্বাসকষ্ট আছে?", "শ্বাস নিতে কষ্ট হয়?"]
+    ask_rom: ["shash koshto ache?"]
+
+  fast_breathing:
+    bn_present: ["{S}খুব তাড়াতাড়ি শ্বাস নিচ্ছে", "{S}ঘন ঘন শ্বাস নেয়", "{S}জোরে জোরে শ্বাস নিচ্ছে",
+                 "{S}শ্বাস অনেক দ্রুত চলছে"]
+    bn_absent: ["{S}শ্বাস দ্রুত না", "{S}শ্বাস ধীরে ধীরেই নিচ্ছে", "{S}ঘন ঘন শ্বাস নেয় না"]
+    rom_present: ["{S}ghono ghono shash nicche", "{S}jore jore shash"]
+    rom_absent: ["{S}shash druto na"]
+    cm_present: ["{S}fast breathing", "{S}breathing fast"]
+    cm_absent: ["{S}fast breathing নাই"]
+    ask_bn: ["শ্বাস কি খুব দ্রুত?", "ঘন ঘন শ্বাস নেয়?"]
+    ask_rom: ["ghono ghono shash ney?"]
+
+  chest_indrawing:
+    bn_present: ["{S}শ্বাস নেওয়ার সময় বুক ভেতরে ঢুকে যায়", "{S}বুকের নিচটা দেবে যায়", "{S}পাঁজর ভেতরে ঢুকে যাচ্ছে"]
+    bn_absent: ["{S}বুক ভেতরে ঢোকে না", "{S}বুকের নিচ দেবে যায় না"]
+    rom_present: ["{S}buk bhitore dhuke jay"]
+    rom_absent: ["{S}buk dhuke na"]
+    cm_present: ["{S}chest ভেতরে ঢুকে যায়", "{S}chest indrawing আছে"]
+    cm_absent: ["{S}chest indrawing নাই"]
+    ask_bn: ["শ্বাস নেওয়ার সময় বুক ভেতরে ঢোকে?"]
+    ask_rom: ["buk bhitore dhuke?"]
+
+  unable_to_drink_or_breastfeed:
+    bn_present: ["{S}কিছুই খেতে পারছে না", "{S}বুকের দুধ টানতে পারছে না", "{S}পানি খেতে পারছে না",
+                 "{S}দুধ খাচ্ছে না একদম", "{S}মুখে কিছু নিতে পারছে না"]
+    bn_absent: ["{S}পানি খাচ্ছে", "{S}বুকের দুধ ঠিকমতো খাচ্ছে", "{S}খেতে পারছে", "{S}পানি খেতে পারে"]
+    rom_present: ["{S}kichui khete parche na", "{S}dudh tante parche na"]
+    rom_absent: ["{S}pani khacche", "{S}dudh khacche"]
+    cm_present: ["{S}feed করতে পারছে না", "{S}drink করতে পারছে না"]
+    cm_absent: ["{S}feeding ঠিক আছে"]
+    ask_bn: ["পানি খেতে পারছে?", "বুকের দুধ খাচ্ছে?"]
+    ask_rom: ["pani khete parche?"]
+
+  vomits_everything:
+    bn_present: ["{S}যা খায় সব বমি করে দেয়", "{S}কিছুই পেটে থাকছে না", "{S}পানি খেলেও বমি হয়ে যায়",
+                 "{S}সবকিছু বমি করে ফেলে"]
+    bn_absent: ["{S}সব বমি করে না", "{S}খাবার পেটে থাকে", "{S}খেলে বমি হয় না"]
+    rom_present: ["{S}ja khay shob bomi kore", "{S}kichui pete thakche na"]
+    rom_absent: ["{S}khabar pete thake"]
+    cm_present: ["{S}যা খায় সব vomit করে দেয়"]
+    cm_absent: ["{S}food পেটে থাকে"]
+    ask_bn: ["যা খায় সব বমি করে দেয়?"]
+    ask_rom: ["ja khay shob bomi kore?"]
+
+  convulsions:
+    bn_present: ["{S}খিঁচুনি হয়েছে", "{S}হাত পা শক্ত হয়ে কাঁপছিল", "{S}একবার ফিট হয়েছিল", "{S}খিঁচুনি দিয়েছে আজ"]
+    bn_absent: ["{S}খিঁচুনি হয়নি", "{S}কোনো খিঁচুনি নেই", "{S}খিঁচুনি হয় নাই"]
+    rom_present: ["{S}khichuni hoise", "{S}hat pa shokto hoye kapsilo"]
+    rom_absent: ["{S}khichuni hoy nai"]
+    cm_present: ["{S}fits হয়েছে", "{S}seizure হয়েছে"]
+    cm_absent: ["{S}fits হয়নি", "{S}seizure নাই"]
+    ask_bn: ["খিঁচুনি হয়েছে?", "হাত পা শক্ত হয়ে কাঁপে?"]
+    ask_rom: ["khichuni hoise?"]
+
+  lethargic_or_unconscious:
+    bn_present: ["{S}খুব নেতিয়ে পড়েছে", "{S}ডাকলে সাড়া দিচ্ছে না", "{S}সারাদিন ঝিমাচ্ছে", "{S}একদম নিস্তেজ",
+                 "{S}জ্ঞান হারিয়েছিল"]
+    bn_absent: ["{S}খেলাধুলা করছে", "{S}ডাকলে সাড়া দেয়", "{S}চঞ্চলই আছে", "{S}নেতিয়ে পড়েনি"]
+    rom_present: ["{S}khub netiye poreche", "{S}dakle sara dey na"]
+    rom_absent: ["{S}khelche", "{S}dakle sara dey"]
+    cm_present: ["{S}একদম weak আর drowsy", "{S}response করছে না"]
+    cm_absent: ["{S}active আছে"]
+    ask_bn: ["বাচ্চা কি নেতিয়ে পড়েছে?", "ডাকলে সাড়া দেয়?"]
+    ask_rom: ["netiye poreche?"]
+
+  mouth_ulcers:
+    bn_present: ["{S}মুখে ঘা হয়েছে", "{S}মুখের ভেতর সাদা ঘা", "{S}জিহ্বায় ঘা"]
+    bn_absent: ["{S}মুখে কোনো ঘা নেই", "{S}মুখের ভেতর ঠিক আছে"]
+    rom_present: ["{S}mukhe gha hoise"]
+    rom_absent: ["{S}mukhe gha nai"]
+    cm_present: ["{S}mouth-এ ulcer"]
+    cm_absent: ["{S}mouth ulcer নাই"]
+    ask_bn: ["মুখে ঘা আছে?"]
+    ask_rom: ["mukhe gha ache?"]
+
+  eye_clouding:
+    bn_present: ["{S}চোখ ঘোলা হয়ে গেছে", "{S}চোখের মণিতে সাদা মতো", "{S}চোখ ঝাপসা দেখায়"]
+    bn_absent: ["{S}চোখ ঘোলা না", "{S}চোখ পরিষ্কার"]
+    rom_present: ["{S}chokh ghola"]
+    rom_absent: ["{S}chokh ghola na"]
+    cm_present: ["{S}eye cloudy"]
+    cm_absent: ["{S}eye clear"]
+    ask_bn: ["চোখ ঘোলা লাগে?"]
+    ask_rom: ["chokh ghola?"]
+
+  diarrhoea:
+    bn_present: ["{S}পাতলা পায়খানা হচ্ছে", "{S}বারবার পায়খানা করছে", "{S}ডায়রিয়া হয়েছে", "{S}পেট খারাপ, পাতলা পায়খানা"]
+    bn_absent: ["{S}পায়খানা স্বাভাবিক", "{S}পাতলা পায়খানা নেই", "{S}ডায়রিয়া নাই"]
+    rom_present: ["{S}patla paykhana hocche", "{S}diarrhea hoise"]
+    rom_absent: ["{S}patla paykhana nai"]
+    cm_present: ["{S}loose motion হচ্ছে", "{S}diarrhoea"]
+    cm_absent: ["{S}loose motion নাই", "{S}stool normal"]
+    ask_bn: ["পাতলা পায়খানা আছে?", "পায়খানা কেমন?"]
+    ask_rom: ["patla paykhana ache?"]
+
+  dehydration_signs:
+    bn_present: ["{S}চোখ বসে গেছে", "{S}মুখ শুকিয়ে গেছে", "{S}ঠোঁট একদম শুকনা", "{S}কাঁদলে চোখে পানি আসে না"]
+    bn_absent: ["{S}মুখ শুকনা না", "{S}চোখ বসে যায়নি"]
+    rom_present: ["{S}mukh shukiye gese"]
+    rom_absent: ["{S}mukh shukna na"]
+    cm_present: ["{S}dehydrated লাগছে", "{S}mouth dry"]
+    cm_absent: ["{S}dehydration নাই"]
+    ask_bn: ["মুখ শুকনা? চোখ বসে গেছে?"]
+    ask_rom: ["mukh shukna?"]
+
+  abdominal_pain:
+    bn_present: ["{S}পেটে ব্যথা", "{S}পেট ব্যথা করছে খুব", "{S}পেট কামড়াচ্ছে", "{S}পেট ধরে কাঁদছে ব্যথায়"]
+    bn_absent: ["{S}পেটে ব্যথা নেই", "{S}পেট ব্যথা করে না", "{S}পেটে কোনো ব্যথা নাই"]
+    rom_present: ["{S}pete betha", "{S}pet betha korche"]
+    rom_absent: ["{S}pete betha nai"]
+    cm_present: ["{S}stomach pain", "{S}stomach-এ pain হচ্ছে"]
+    cm_absent: ["{S}stomach pain নাই"]
+    ask_bn: ["পেটে ব্যথা আছে?", "পেট ব্যথা করে?"]
+    ask_rom: ["pete betha ache?"]
+
+  persistent_vomiting:
+    bn_present: ["{S}বারবার বমি করছে", "{S}বমি হচ্ছে", "{S}আজকে কয়েকবার বমি করেছে", "{S}বমি থামছে না"]
+    bn_absent: ["{S}বমি নেই", "{S}বমি করেনি", "{S}বমি হচ্ছে না", "{S}কোনো বমি নাই"]
+    rom_present: ["{S}bar bar bomi korche", "{S}bomi hocche"]
+    rom_absent: ["{S}bomi nai", "{S}bomi kore nai"]
+    cm_present: ["{S}vomiting হচ্ছে", "{S}vomit করছে"]
+    cm_absent: ["{S}vomiting নাই"]
+    ask_bn: ["বমি আছে?", "বমি করছে?"]
+    ask_rom: ["bomi ache?"]
+
+  bleeding:
+    bn_present: ["{S}মাড়ি দিয়ে রক্ত পড়েছে", "{S}নাক দিয়ে রক্ত পড়ছে", "{S}পায়খানার সাথে রক্ত",
+                 "{S}দাঁত ব্রাশ করার সময় রক্ত যায়"]
+    bn_absent: ["{S}কোথাও রক্ত পড়েনি", "{S}রক্ত যায়নি কোথাও দিয়ে", "{S}কোনো রক্ত দেখিনি"]
+    rom_present: ["{S}nak diye rokto porse", "{S}mari diye rokto"]
+    rom_absent: ["{S}rokto pore nai"]
+    cm_present: ["{S}nose bleeding হয়েছে", "{S}gum থেকে blood আসছে"]
+    cm_absent: ["{S}bleeding নাই"]
+    ask_bn: ["কোথাও দিয়ে রক্ত পড়ে?", "মাড়ি বা নাক দিয়ে রক্ত?"]
+    ask_rom: ["rokto pore kothao?"]
+
+  reduced_urine:
+    bn_present: ["{S}প্রস্রাব অনেক কম হচ্ছে", "{S}সকাল থেকে প্রস্রাব করেনি", "{S}পেশাব কমে গেছে"]
+    bn_absent: ["{S}প্রস্রাব ঠিকমতো হচ্ছে", "{S}প্রস্রাব স্বাভাবিক", "{S}প্রস্রাব কম না"]
+    rom_present: ["{S}prosrab kom hocche"]
+    rom_absent: ["{S}prosrab thik ache"]
+    cm_present: ["{S}urine কম হচ্ছে"]
+    cm_absent: ["{S}urine normal"]
+    ask_bn: ["প্রস্রাব কেমন হচ্ছে?", "প্রস্রাব কি কম?"]
+    ask_rom: ["prosrab kom?"]
+
+  cold_hands_feet:
+    bn_present: ["{S}হাত পা ঠান্ডা হয়ে আছে", "{S}হাত-পা বরফের মতো ঠান্ডা", "{S}পা দুটো ঠান্ডা"]
+    bn_absent: ["{S}হাত পা গরমই আছে", "{S}হাত পা ঠান্ডা না"]
+    rom_present: ["{S}hat pa thanda"]
+    rom_absent: ["{S}hat pa thanda na"]
+    cm_present: ["{S}hands আর feet cold"]
+    cm_absent: ["{S}hands feet warm"]
+    ask_bn: ["হাত পা ঠান্ডা?"]
+    ask_rom: ["hat pa thanda?"]
+
+  malnutrition:
+    bn_present: ["{S}খুব রোগা হয়ে গেছে", "{S}ওজন কমে গেছে অনেক", "{S}হাড্ডিসার হয়ে গেছে"]
+    bn_absent: ["{S}ওজন ঠিক আছে", "{S}স্বাস্থ্য ভালো"]
+    rom_present: ["{S}khub roga"]
+    rom_absent: ["{S}ojon thik ache"]
+    cm_present: ["{S}weight কমে গেছে", "{S}underweight"]
+    cm_absent: ["{S}weight ঠিক আছে"]
+    ask_bn: ["ওজন কমেছে?"]
+    ask_rom: ["ojon komse?"]
+
+quantities:
+  age:
+    bn: ["বয়স {n} বছর", "{n} বছর বয়স", "{n} মাস বয়স", "বয়স {n} মাস", "{n} বছর হলো"]
+    ask_bn: ["বয়স কত?", "বাচ্চার বয়স কত?"]
+  fever_days:
+    bn: ["{n} দিন ধরে জ্বর", "জ্বর {n} দিনের", "{n} দিন হলো জ্বর"]
+    ask_bn: ["জ্বর কয়দিন ধরে?", "কত দিনের জ্বর?"]
+  mr_vaccine_doses:
+    bn: ["হামের টিকা {n}বার দিয়েছি", "টিকা {n}টা দেওয়া হয়েছে", "এমআর টিকা {n} ডোজ"]
+    ask_bn: ["হামের টিকা কয়টা দেওয়া হয়েছে?"]
+numbers_bn: {এক: 1, দুই: 2, তিন: 3, চার: 4, পাঁচ: 5, ছয়: 6, সাত: 7}

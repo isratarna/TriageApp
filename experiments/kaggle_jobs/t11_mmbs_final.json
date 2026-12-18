@@ -1,0 +1,46 @@
+{
+ "kernel": "t11-mmbs-final",
+ "issue": "T11 (GitHub #11) step 5 again: the t11_mmbs_num recipe plus the one data file that passed C8 (#27), data/train_en/en_bn.jsonl. 3 seeds, dev sets only",
+ "real": true,
+ "jobs": [
+  {
+   "name": "mmbsfin-s0",
+   "kind": "bert",
+   "readers": "bert",
+   "args": "--base jhu-clsp/mmBERT-small --max-len 1024 --epochs 5 --seed 0 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl data/train_bn/pool_v3.jsonl data/train_bn/pool_noisy.jsonl data/train_en/en_bn.jsonl --numbers",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a",
+    "gen-dev",
+    "probe"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "mmbsfin-s1",
+   "kind": "bert",
+   "readers": "bert",
+   "args": "--base jhu-clsp/mmBERT-small --max-len 1024 --epochs 5 --seed 1 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl data/train_bn/pool_v3.jsonl data/train_bn/pool_noisy.jsonl data/train_en/en_bn.jsonl --numbers",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a",
+    "gen-dev",
+    "probe"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "mmbsfin-s2",
+   "kind": "bert",
+   "readers": "bert",
+   "args": "--base jhu-clsp/mmBERT-small --max-len 1024 --epochs 5 --seed 2 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl data/train_bn/pool_v3.jsonl data/train_bn/pool_noisy.jsonl data/train_en/en_bn.jsonl --numbers",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a",
+    "gen-dev",
+    "probe"
+   ],
+   "conditions": "clean"
+  }
+ ]
+}

@@ -1,0 +1,85 @@
+{
+ "sources": {
+  "MTS-Dialog": {
+   "commit": "3ff0801933608d6f570468c13125125fb5cabdea",
+   "licence": "CC BY 4.0 (README, read 2026-12-16)"
+  },
+  "aci-bench": {
+   "commit": "b909b2bb9cf1d19de08df15cddde7bd0179665e4",
+   "licence": "CC BY 4.0 (README, read 2026-12-16)"
+  }
+ },
+ "left_out": "Fareez et al. 2022: the Lindvall benchmark uses 264 of its 272 interviews",
+ "dialogues": 1842,
+ "labelled": {
+  "gptoss120": 1838,
+  "llama33": 542
+ },
+ "both_agree_on_all_23": 321,
+ "kept_by_labels": 278,
+ "translated": 274,
+ "kept": 196,
+ "dropped_over_1024_tokens": 78,
+ "with_a_finding": 146,
+ "labels": "gpt-oss-120b and Llama 3.3 70B on Azure; kept only if both state all 23 findings identically; no human checked them",
+ "translator": "gpt-oss-120b on Azure (arm 2); the labels are those of the English dialogue",
+ "files": {
+  "en_asis.jsonl": {
+   "sha256": "85bd40e5a347c1c1f15083d8cb3cfa0640a8d52b44bc6a1cf94cc5ca26a4b62a",
+   "calls": 196,
+   "by_source": {
+    "mts": 196
+   }
+  },
+  "en_bn.jsonl": {
+   "sha256": "e20bb0149e09de1df0417e8e69a6ff0181d7df84f0cc1f3bc28f83219ea5bb06",
+   "calls": 196,
+   "by_source": {
+    "mts": 196
+   }
+  }
+ },
+ "present": {
+  "rash": 18,
+  "cough": 18,
+  "abdominal_pain": 18,
+  "breathing_difficulty": 14,
+  "fever": 9,
+  "diarrhoea": 9,
+  "convulsions": 6,
+  "lethargic_or_unconscious": 6,
+  "runny_nose": 5,
+  "bleeding": 5,
+  "vomits_everything": 3,
+  "persistent_vomiting": 3,
+  "mouth_ulcers": 3,
+  "malnutrition": 1,
+  "unable_to_drink_or_breastfeed": 1,
+  "reduced_urine": 1
+ },
+ "absent": {
+  "fever": 35,
+  "breathing_difficulty": 34,
+  "vomits_everything": 27,
+  "persistent_vomiting": 27,
+  "cough": 15,
+  "diarrhoea": 15,
+  "bleeding": 11,
+  "rash": 9,
+  "lethargic_or_unconscious": 7,
+  "abdominal_pain": 7,
+  "convulsions": 6,
+  "reduced_urine": 5,
+  "runny_nose": 4,
+  "unable_to_drink_or_breastfeed": 3,
+  "dehydration_signs": 2,
+  "mouth_ulcers": 2,
+  "red_eyes": 1,
+  "measles_contact": 1,
+  "fast_breathing": 1,
+  "chest_indrawing": 1,
+  "eye_clouding": 1,
+  "cold_hands_feet": 1,
+  "malnutrition": 1
+ }
+}

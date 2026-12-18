@@ -1,0 +1,248 @@
+# Reader probe set v2 (python -m triage bench --set probe). SYNTHETIC, engineer-written; no patient data.
+#
+# HONESTY NOTE (for the thesis): probe_v1 was run once on the lexical reader, its errors were
+# analysed and the lexicon was changed, so v1 is now a DEVELOPMENT set. This v2 was written after
+# those changes and before any reader was run on it: it is the held-out set. Do not tune the
+# lexicon, prompts or fusion weights on it. A later change of reader needs a probe_v3 for a new
+# held-out estimate. Same author as the lexicon: a native-speaker-written set is still needed.
+#
+# Expectations say what the words of the call state (latest statement wins; unlisted findings
+# are expected not_discussed). Not clinical gold labels. Native-speaker review is pending.
+version: 2
+status: PENDING_NATIVE_SPEAKER_REVIEW
+cases:
+  - id: v2-bn-01
+    variant: bangla
+    tags: [plain]
+    turns:
+      - {speaker: HW, text: "আসসালামু আলাইকুম, বলেন বাচ্চার কী হয়েছে?"}
+      - {speaker: CG, text: "ছেলেটার গতকাল থেকে প্রচণ্ড জ্বর, শরীরে লাল দাগ দেখা দিয়েছে।"}
+    expect: {fever: present, rash: present}
+
+  - id: v2-bn-02
+    variant: bangla
+    tags: [plain, numbers]
+    turns:
+      - {speaker: HW, text: "বয়স কত হলো?"}
+      - {speaker: CG, text: "আট মাস চলছে।"}
+      - {speaker: HW, text: "জ্বর কয়দিন ধরে?"}
+      - {speaker: CG, text: "এই তো তিন দিন।"}
+    expect: {age: 8, fever: present, fever_days: 3}
+
+  - id: v2-bn-03
+    variant: bangla
+    tags: [plain]
+    turns:
+      - {speaker: HW, text: "আর কোনো লক্ষণ?"}
+      - {speaker: CG, text: "নাক দিয়ে সর্দি ঝরছে, খুসখুসে কাশিও আছে।"}
+    expect: {runny_nose: present, cough: present}
+
+  - id: v2-bn-04
+    variant: bangla
+    tags: [plain, dengue]
+    turns:
+      - {speaker: HW, text: "বাচ্চা কি বমি করছে?"}
+      - {speaker: CG, text: "হ্যাঁ, যা খায় সব বমি করে ফেলে দিচ্ছে।"}
+    expect: {persistent_vomiting: present, vomits_everything: present}
+
+  - id: v2-bn-05
+    variant: bangla
+    tags: [plain, danger]
+    turns:
+      - {speaker: HW, text: "বাচ্চা কি বুকের দুধ খাচ্ছে?"}
+      - {speaker: CG, text: "একদম টানতে পারছে না, খুব দুর্বল হয়ে গেছে।"}
+    expect: {unable_to_drink_or_breastfeed: present, lethargic_or_unconscious: present}
+
+  - id: v2-neg-01
+    variant: bangla
+    tags: [negation]
+    turns:
+      - {speaker: HW, text: "মুখের ভেতর কোনো ঘা হয়েছে?"}
+      - {speaker: CG, text: "না, মুখে কোনো ঘা দেখিনি।"}
+    expect: {mouth_ulcers: absent}
+
+  - id: v2-neg-02
+    variant: bangla
+    tags: [negation]
+    turns:
+      - {speaker: HW, text: "খিঁচুনি বা অজ্ঞান হওয়া এমন কিছু?"}
+      - {speaker: CG, text: "না আপা, এরকম কিছু হয়নি।"}
+    expect: {convulsions: absent, lethargic_or_unconscious: absent}
+
+  - id: v2-neg-03
+    variant: bangla
+    tags: [negation, mixed_polarity]
+    turns:
+      - {speaker: HW, text: "পায়খানা আর প্রস্রাব কেমন?"}
+      - {speaker: CG, text: "পায়খানা স্বাভাবিক, কিন্তু প্রস্রাব কম হচ্ছে।"}
+    expect: {diarrhoea: absent, reduced_urine: present}
+
+  - id: v2-neg-04
+    variant: bangla
+    tags: [negation]
+    turns:
+      - {speaker: HW, text: "হাত পা ঠান্ডা লাগে?"}
+      - {speaker: CG, text: "হাত পা তো গরমই আছে, ঠান্ডা না।"}
+    expect: {cold_hands_feet: absent}
+
+  - id: v2-neg-05
+    variant: bangla
+    tags: [negation, distractor]
+    turns:
+      - {speaker: HW, text: "আশেপাশে কারো হাম আছে?"}
+      - {speaker: CG, text: "না, আমাদের এলাকায় কারো হাম হয় নাই।"}
+    expect: {measles_contact: absent}
+
+  - id: v2-qa-01
+    variant: bangla
+    tags: [short_answer]
+    turns:
+      - {speaker: HW, text: "বাচ্চার চোখ কি লাল হয়েছে?"}
+      - {speaker: CG, text: "জি, হয়েছে।"}
+    expect: {red_eyes: present}
+
+  - id: v2-qa-02
+    variant: bangla
+    tags: [short_answer]
+    turns:
+      - {speaker: HW, text: "পেটে ব্যথা আছে?"}
+      - {speaker: CG, text: "নাহ।"}
+    expect: {abdominal_pain: absent}
+
+  - id: v2-qa-03
+    variant: bangla
+    tags: [short_answer]
+    turns:
+      - {speaker: HW, text: "দাঁতের মাড়ি বা নাক দিয়ে রক্ত পড়ে?"}
+      - {speaker: CG, text: "না।"}
+    expect: {bleeding: absent}
+
+  - id: v2-vague-01
+    variant: bangla
+    tags: [vague_wording]
+    turns:
+      - {speaker: HW, text: "শ্বাস কেমন নিচ্ছে?"}
+      - {speaker: CG, text: "মনে হচ্ছে একটু হাঁপাচ্ছে, ঠিক বুঝতে পারছি না।"}
+    expect: {breathing_difficulty: present, fast_breathing: present}
+
+  - id: v2-vague-02
+    variant: bangla
+    tags: [vague_wording]
+    turns:
+      - {speaker: HW, text: "চোখে কোনো সমস্যা?"}
+      - {speaker: CG, text: "চোখটা কেমন যেন ঘোলা ঘোলা লাগে।"}
+    expect: {eye_clouding: present}
+
+  - id: v2-corr-01
+    variant: bangla
+    tags: [contradiction]
+    turns:
+      - {speaker: HW, text: "দানা উঠেছে?"}
+      - {speaker: CG, text: "হ্যাঁ, গায়ে দানা আছে।"}
+      - {speaker: HW, text: "ঠিক দেখেছেন?"}
+      - {speaker: CG, text: "না, আসলে ওগুলো মশার কামড়, দানা না।"}
+    expect: {rash: absent}
+
+  - id: v2-dis-01
+    variant: bangla
+    tags: [distractor]
+    turns:
+      - {speaker: HW, text: "কী সমস্যা?"}
+      - {speaker: CG, text: "পানি বেশি খেতে চাচ্ছে আর জ্বর।"}
+    expect: {fever: present}
+
+  - id: v2-dis-02
+    variant: bangla
+    tags: [distractor, unasked]
+    turns:
+      - {speaker: HW, text: "বাচ্চার কী হয়েছে?"}
+      - {speaker: CG, text: "গায়ে লাল লাল দানা, এছাড়া আর কিছু না।"}
+    expect: {rash: present}
+
+  - id: v2-dis-03
+    variant: bangla
+    tags: [distractor]
+    turns:
+      - {speaker: HW, text: "আগে কখনো খিঁচুনি হয়েছিল?"}
+      - {speaker: CG, text: "ওর বড় ভাইয়ের একবার হয়েছিল, ওর কখনো হয়নি।"}
+    expect: {convulsions: absent}
+
+  - id: v2-rom-01
+    variant: banglish
+    tags: [romanized]
+    turns:
+      - {speaker: HW, text: "Ki hoyeche baccha r?"}
+      - {speaker: CG, text: "Gaye onek jor, chokh lal, ar sordi."}
+    expect: {fever: present, red_eyes: present, runny_nose: present}
+
+  - id: v2-rom-02
+    variant: banglish
+    tags: [romanized, negation]
+    turns:
+      - {speaker: HW, text: "Patla paykhana ache?"}
+      - {speaker: CG, text: "Na, patla paykhana nai, kintu pet betha ache."}
+    expect: {diarrhoea: absent, abdominal_pain: present}
+
+  - id: v2-cm-01
+    variant: codemixed
+    tags: [code_mixed]
+    turns:
+      - {speaker: HW, text: "Breathing problem আছে?"}
+      - {speaker: CG, text: "হ্যাঁ, breathing fast, আর chest একটু ভেতরে ঢুকে যায়।"}
+    expect: {breathing_difficulty: present, fast_breathing: present, chest_indrawing: present}
+
+  - id: v2-cm-02
+    variant: codemixed
+    tags: [code_mixed, negation]
+    turns:
+      - {speaker: HW, text: "Vomiting বা diarrhoea?"}
+      - {speaker: CG, text: "Vomiting হচ্ছে, diarrhoea নাই।"}
+    expect: {persistent_vomiting: present, diarrhoea: absent}
+
+  - id: v2-cm-03
+    variant: codemixed
+    tags: [code_mixed, numbers]
+    turns:
+      - {speaker: HW, text: "বাচ্চার age কত? Fever কয়দিন?"}
+      - {speaker: CG, text: "Age দুই বছর, fever চার দিন হলো।"}
+    expect: {age: 24, fever: present, fever_days: 4}
+
+  - id: v2-reg-01
+    variant: regional
+    tags: [dialect]
+    turns:
+      - {speaker: HW, text: "পুলাপানের কী অইছে?"}
+      - {speaker: CG, text: "মাইয়াডার গা গরম, গতর জুইড়া গুটি উঠছে।"}
+    expect: {fever: present, rash: present}
+
+  - id: v2-reg-02
+    variant: regional
+    tags: [dialect, negation]
+    turns:
+      - {speaker: HW, text: "বমি করে?"}
+      - {speaker: CG, text: "বমি করে নাই।"}
+    expect: {persistent_vomiting: absent, vomits_everything: absent}
+
+  - id: v2-asr-01
+    variant: asr
+    tags: [asr_style]
+    turns:
+      - {speaker: HW, text: "বাচ্চার কি হয়েছে বলেন"}
+      - {speaker: CG, text: "বাচ্চার পাচ দিন ধরে জর মারি দিয়ে রক্ত পরছে"}
+    expect: {fever: present, fever_days: 5, bleeding: present}
+
+  - id: v2-asr-02
+    variant: asr
+    tags: [asr_style, negation]
+    turns:
+      - {speaker: HW, text: "সাসকস্ট আছে"}
+      - {speaker: CG, text: "না সাসকস্ট নাই কাশি আছে"}
+    expect: {breathing_difficulty: absent, cough: present}
+
+  - id: v2-asr-03
+    variant: asr
+    tags: [asr_style, numbers]
+    turns:
+      - {speaker: HW, text: "হামের টিকা কয়টা দিছেন"}
+      - {speaker: CG, text: "একটা টিকা দিছি"}
+    expect: {mr_vaccine_doses: 1}

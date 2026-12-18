@@ -1,0 +1,157 @@
+{
+ "name": "laya-tiny-bn-v1",
+ "created": "2026-10-01T05:08:27+00:00",
+ "base": "tiny (Laya architecture, random init, trained from scratch)",
+ "subfolder": null,
+ "git_commit": "971cfb9a364a49fe459bb00984752de1da70a761",
+ "versions": {
+  "torch": "2.14.1",
+  "transformers": "5.18.0",
+  "laya": "0.3.11",
+  "tokenizers": "0.23.2",
+  "safetensors": "0.8.0"
+ },
+ "device": "cpu",
+ "args": {
+  "epochs": 10,
+  "batch": 32,
+  "grad_accum": 1,
+  "lr_encoder": 0.0003,
+  "lr_head": 0.0003,
+  "rl_weight": 0.5,
+  "max_steps": null,
+  "train_limit": null,
+  "smart_share": 0.5,
+  "seed": 20261001,
+  "label_smoothing": 0.03,
+  "tiny": {
+   "hidden": 192,
+   "layers": 3,
+   "heads": 3
+  }
+ },
+ "data": {
+  "grammar": "data/synth/grammar_v1.yaml",
+  "grammar_sha256": "3b1f1272ba8c80ac144422214cc4a7be36776f0624869aa5822d02668352ee44",
+  "seed": 0,
+  "counts": {
+   "train": {
+    "calls": 6000,
+    "labels": 15079,
+    "present": 9450,
+    "absent": 5629
+   },
+   "dev": {
+    "calls": 600,
+    "labels": 1502,
+    "present": 922,
+    "absent": 580
+   },
+   "test": {
+    "calls": 1200,
+    "labels": 3177,
+    "present": 1973,
+    "absent": 1204
+   }
+  },
+  "items_train": 31950,
+  "items_dev": 3206,
+  "train_sha256": "c78083dc85779d3389cf61e1526d658aab556bb7204b2d9131a00fb1399cdfff"
+ },
+ "history": [
+  {
+   "epoch": 1,
+   "train_loss": 0.9850427566228567,
+   "dev_nll": 0.9761833342272122,
+   "dev_accuracy": 0.5299438552713662,
+   "dev_n": 3206,
+   "seconds": 398.6
+  },
+  {
+   "epoch": 2,
+   "train_loss": 0.8989750779904164,
+   "dev_nll": 0.9171800799162376,
+   "dev_accuracy": 0.5745477230193388,
+   "dev_n": 3206,
+   "seconds": 391.4
+  },
+  {
+   "epoch": 3,
+   "train_loss": 0.8604954012014248,
+   "dev_nll": 0.8809086124394414,
+   "dev_accuracy": 0.5817217716781036,
+   "dev_n": 3206,
+   "seconds": 391.0
+  },
+  {
+   "epoch": 4,
+   "train_loss": 0.8297378987342388,
+   "dev_nll": 0.8140781184763567,
+   "dev_accuracy": 0.62882096069869,
+   "dev_n": 3206,
+   "seconds": 394.1
+  },
+  {
+   "epoch": 5,
+   "train_loss": 0.7548047525135128,
+   "dev_nll": 0.7286969900058021,
+   "dev_accuracy": 0.6756082345601996,
+   "dev_n": 3206,
+   "seconds": 397.8
+  },
+  {
+   "epoch": 6,
+   "train_loss": 0.6897254821446326,
+   "dev_nll": 0.6386537825895261,
+   "dev_accuracy": 0.715845290081098,
+   "dev_n": 3206,
+   "seconds": 396.9
+  },
+  {
+   "epoch": 7,
+   "train_loss": 0.6355831445203172,
+   "dev_nll": 0.5682264398283796,
+   "dev_accuracy": 0.7479725514660013,
+   "dev_n": 3206,
+   "seconds": 397.6
+  },
+  {
+   "epoch": 8,
+   "train_loss": 0.5911292418076828,
+   "dev_nll": 0.5415264531894205,
+   "dev_accuracy": 0.7613849033063007,
+   "dev_n": 3206,
+   "seconds": 402.7
+  },
+  {
+   "epoch": 9,
+   "train_loss": 0.5772148386479259,
+   "dev_nll": 0.529136753732865,
+   "dev_accuracy": 0.7638802245789146,
+   "dev_n": 3206,
+   "seconds": 398.4
+  },
+  {
+   "epoch": 10,
+   "train_loss": 0.5692821642956337,
+   "dev_nll": 0.5284461537550342,
+   "dev_accuracy": 0.7666874610106051,
+   "dev_n": 3206,
+   "seconds": 400.6
+  }
+ ],
+ "best_epoch": 10,
+ "dev_raw": {
+  "nll": 0.5284461537550342,
+  "accuracy": 0.7666874610106051,
+  "n": 3206
+ },
+ "dev_calibrated": {
+  "nll": 0.5283325769978036,
+  "accuracy": 0.7666874610106051,
+  "n": 3206
+ },
+ "temperature": 1.0225566625595093,
+ "train_seconds": 4007.0,
+ "weights_sha256": "fedb54f41b4ff6fa46fb7e93bc0329e0a5d712d586a1e2c0447a85a115145cb0"
+}

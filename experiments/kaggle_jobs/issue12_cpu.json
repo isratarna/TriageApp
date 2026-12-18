@@ -1,0 +1,19 @@
+{
+ "kernel": "t13-mmbs-cpu",
+ "issue": "12: the phone file of mmBERT-small (mmbsfin-s1) built, scored and timed on the Kaggle machine's CPU. runs on a CPU-only machine (gpu: false), so it uses no GPU quota",
+ "gpu": false,
+ "real": true,
+ "sources": ["bojackhorsemanonna/t11-mmbs-final"],
+ "jobs": [
+  {"name": "mmbsfin-s1", "kind": "bert", "from": "mmbsfin-s1.zip", "readers": "bert", "bench": [], "run": [
+   "pip install -q onnx==1.23.2 onnxruntime==1.32.0 onnxscript",
+   "export PYTHONPATH=src CUDA_VISIBLE_DEVICES=",
+   "lscpu",
+   "free -m",
+   "python experiments/export_mobile.py models/mmbsfin-s1 runs/onnx",
+   "mkdir -p runs/bench/mmbsfin-s1--cpu",
+   "cp runs/onnx/verdict.json runs/bench/mmbsfin-s1--cpu/",
+   "python experiments/cpu_speed.py models/mmbsfin-s1 runs/bench/mmbsfin-s1--cpu/speed.jsonl torch runs/onnx/fp32-full.onnx runs/onnx/*.ort"
+  ]}
+ ]
+}

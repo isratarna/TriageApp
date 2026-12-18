@@ -1,0 +1,86 @@
+{
+ "kernel": "c8-english",
+ "issue": "C8 (GitHub #27) and T5 (#21): arms enasis and enbn = control data + one data/train_en file each, seeds 0-2, dev sets only",
+ "real": true,
+ "jobs": [
+  {
+   "name": "enasis-s0",
+   "kind": "bert",
+   "readers": "bert",
+   "args": "--base jhu-clsp/mmBERT-small --max-len 1024 --epochs 5 --seed 0 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl data/train_bn/pool_v3.jsonl data/train_bn/pool_noisy.jsonl data/train_en/en_asis.jsonl",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a",
+    "gen-dev",
+    "probe"
+   ],
+   "conditions": "clean local-asr"
+  },
+  {
+   "name": "enasis-s1",
+   "kind": "bert",
+   "readers": "bert",
+   "args": "--base jhu-clsp/mmBERT-small --max-len 1024 --epochs 5 --seed 1 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl data/train_bn/pool_v3.jsonl data/train_bn/pool_noisy.jsonl data/train_en/en_asis.jsonl",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a",
+    "gen-dev",
+    "probe"
+   ],
+   "conditions": "clean local-asr"
+  },
+  {
+   "name": "enasis-s2",
+   "kind": "bert",
+   "readers": "bert",
+   "args": "--base jhu-clsp/mmBERT-small --max-len 1024 --epochs 5 --seed 2 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl data/train_bn/pool_v3.jsonl data/train_bn/pool_noisy.jsonl data/train_en/en_asis.jsonl",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a",
+    "gen-dev",
+    "probe"
+   ],
+   "conditions": "clean local-asr"
+  },
+  {
+   "name": "enbn-s0",
+   "kind": "bert",
+   "readers": "bert",
+   "args": "--base jhu-clsp/mmBERT-small --max-len 1024 --epochs 5 --seed 0 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl data/train_bn/pool_v3.jsonl data/train_bn/pool_noisy.jsonl data/train_en/en_bn.jsonl",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a",
+    "gen-dev",
+    "probe"
+   ],
+   "conditions": "clean local-asr"
+  },
+  {
+   "name": "enbn-s1",
+   "kind": "bert",
+   "readers": "bert",
+   "args": "--base jhu-clsp/mmBERT-small --max-len 1024 --epochs 5 --seed 1 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl data/train_bn/pool_v3.jsonl data/train_bn/pool_noisy.jsonl data/train_en/en_bn.jsonl",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a",
+    "gen-dev",
+    "probe"
+   ],
+   "conditions": "clean local-asr"
+  },
+  {
+   "name": "enbn-s2",
+   "kind": "bert",
+   "readers": "bert",
+   "args": "--base jhu-clsp/mmBERT-small --max-len 1024 --epochs 5 --seed 2 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl data/train_bn/pool_v3.jsonl data/train_bn/pool_noisy.jsonl data/train_en/en_bn.jsonl",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a",
+    "gen-dev",
+    "probe"
+   ],
+   "conditions": "clean local-asr"
+  }
+ ],
+ "local_asr": true
+}

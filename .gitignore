@@ -1,0 +1,21 @@
+__pycache__/
+*.egg-info/
+.venv/
+build/
+# model-call cache and logs: reproducibility artifacts; may contain real (de-identified) text
+cache/
+logs/
+runs/
+# raw real-speech data and not-yet-de-identified transcripts (protocol rule 8)
+data/real/
+models/*/checkpoint_latest/
+# local secrets (API keys): never commit
+.env
+# downloaded or trained model weights (about 0.6 GB each); already-tracked small models stay tracked
+models/*
+
+# guideline PDFs: cited, not redistributed (docs/guidelines/manifest.json lists them)
+docs/guidelines/*
+!docs/guidelines/manifest.json
+# audio and text cut from real broadcast calls
+data/raw/yt_call_clips/

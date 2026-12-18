@@ -1,0 +1,352 @@
+# Decision rules and clinician-set parameters (protocol rule 1).
+# Rules: the sign in each rule has a source in an official guideline (T15); a person confirmed every quote against
+# the PDF page on 2026-12-15. " … " joins separate pieces of one page. More quotes per rule:
+# experiments/guidelines/quotes.yaml. Where sources disagree, the PI picked the more urgent level
+# (docs/decisions.md, 16 Dec 2026). PI_APPROVED = guideline-derived, PI-approved, NOT reviewed by a clinician.
+# PLACEHOLDERS (2026-10-04): every parameter below was filled in by the engineer at the PI's request so the live
+# page can be tested end to end. None of them comes from a guideline: each says so in `source`.
+# Editable from the live page (Settings > Clinical rules). Nothing is used in a final run until
+# its status is APPROVED or PI_APPROVED.
+#
+# Rule format (monotone: a rule can only raise an output, never lower it)
+#   isolate_rules:  measles isolation criteria are met if any rule fires
+#   urgency_rules:  the urgency level is the highest `then` among fired rules, else default_urgency
+#
+#   - id: ISO-001
+#     when:                          # all conditions must hold (AND); write OR as separate rules
+#       <choice3_finding_id>: present          # or: absent
+#       <quantity_finding_id>: {"<": 24}       # ops: <  <=  >  >=, in the finding's unit
+#     then: GO_NOW                   # urgency_rules only: GO_NOW | FACILITY_24H | HOME_CARE_CALLBACK
+#     source: {publisher: ..., document: ..., edition: ..., printed_page: ..., pdf_page: ..., quote: ...}
+#                                    # or: {none: no official source found}
+#     status: PENDING_CLINICIAN_REVIEW
+#
+# The model never computes numeric conditions (protocol rule 3): quantities are parsed
+# in src/triage/numbers.py. Hard-coded safety invariants (src/triage/safety.py) are applied
+# after these rules and cannot be switched off from config.
+version: 0.5.0-pi-approved-rules
+
+isolate_rules:
+  - id: ISO-PH-1
+    when: {fever: present, rash: present, cough: present}
+    source:
+      publisher: DGHS Bangladesh
+      document: "National Guideline for the Management of Measles"
+      edition: "2026"
+      printed_page: 12
+      pdf_page: 14
+      quote: "All suspected measles cases – defined as fever with a generalised maculopapular, non-vesicular rash accompanied by cough, coryza, or conjunctivitis – must be immediately notified, isolated, and investigated"
+    status: PI_APPROVED
+  - id: ISO-PH-2
+    when: {fever: present, rash: present, runny_nose: present}
+    source:
+      publisher: DGHS Bangladesh
+      document: "National Guideline for the Management of Measles"
+      edition: "2026"
+      printed_page: 12
+      pdf_page: 14
+      quote: "All suspected measles cases – defined as fever with a generalised maculopapular, non-vesicular rash accompanied by cough, coryza, or conjunctivitis – must be immediately notified, isolated, and investigated"
+    status: PI_APPROVED
+  - id: ISO-PH-3
+    when: {fever: present, rash: present, red_eyes: present}
+    source:
+      publisher: DGHS Bangladesh
+      document: "National Guideline for the Management of Measles"
+      edition: "2026"
+      printed_page: 12
+      pdf_page: 14
+      quote: "All suspected measles cases – defined as fever with a generalised maculopapular, non-vesicular rash accompanied by cough, coryza, or conjunctivitis – must be immediately notified, isolated, and investigated"
+    status: PI_APPROVED
+
+urgency_rules:
+  - id: URG-PH-1
+    when: {convulsions: present}
+    then: GO_NOW
+    source:
+      publisher: DGHS Bangladesh
+      document: "National Guideline for the Management of Measles"
+      edition: "2026"
+      printed_page: 24
+      pdf_page: 26
+      quote: "Signs requiring Immediate return to a health facility … convulsions"
+    status: PI_APPROVED
+  - id: URG-PH-2
+    when: {lethargic_or_unconscious: present}
+    then: GO_NOW
+    source:
+      publisher: DGHS Bangladesh
+      document: "National Guideline for the Management of Measles"
+      edition: "2026"
+      printed_page: 24
+      pdf_page: 26
+      quote: "Signs requiring Immediate return to a health facility … lethargy or unconsciousness"
+    status: PI_APPROVED
+  - id: URG-PH-3
+    when: {unable_to_drink_or_breastfeed: present}
+    then: GO_NOW
+    source:
+      publisher: DGHS Bangladesh
+      document: "National Guideline for the Management of Measles"
+      edition: "2026"
+      printed_page: 24
+      pdf_page: 26
+      quote: "Signs requiring Immediate return to a health facility … inability to drink or breastfeed"
+    status: PI_APPROVED
+  - id: URG-PH-4
+    when: {vomits_everything: present}
+    then: GO_NOW
+    source:
+      publisher: DGHS Bangladesh
+      document: "National Guideline for the Management of Measles"
+      edition: "2026"
+      printed_page: 24
+      pdf_page: 26
+      quote: "Signs requiring Immediate return to a health facility … vomiting all oral intake"
+    status: PI_APPROVED
+  - id: URG-PH-5
+    when: {chest_indrawing: present}
+    then: GO_NOW   # sources disagree: the PI picked the more urgent level (docs/decisions.md)
+    source:
+      publisher: WHO and UNICEF
+      document: "Caring for the sick child in the community: Manual for the community health worker"
+      edition: "2011"
+      printed_page: 41
+      pdf_page: 43
+      quote: "Chest indrawing is a sign of severe pneumonia. This child will need oxygen and appropriate medicine for severe pneumonia. Refer a child with chest indrawing."
+    status: PI_APPROVED
+  - id: URG-PH-6
+    when: {bleeding: present}
+    then: GO_NOW
+    source:
+      publisher: DGHS Bangladesh
+      document: "National Guideline for Clinical Management of Dengue"
+      edition: "5th Edition, 2025"
+      printed_page: 75
+      pdf_page: 75
+      quote: "Advise patients to return to the hospital immediately, if they develop any of the following conditions: … Bleeding tendency including inter-menstrual bleeding or menorrhagia"
+    status: PI_APPROVED
+  - id: URG-PH-7
+    when: {cold_hands_feet: present}
+    then: GO_NOW
+    source:
+      publisher: DGHS Bangladesh
+      document: "National Guideline for Clinical Management of Dengue"
+      edition: "5th Edition, 2025"
+      printed_page: 75
+      pdf_page: 75
+      quote: "Advise patients to return to the hospital immediately, if they develop any of the following conditions: … Cold and clammy extremities."
+    status: PI_APPROVED
+  - id: URG-PH-8
+    when: {fast_breathing: present}
+    then: GO_NOW   # sources disagree: the PI picked the more urgent level (docs/decisions.md)
+    source:
+      publisher: DGHS Bangladesh
+      document: "National Guideline for Clinical Management of Dengue"
+      edition: "5th Edition, 2025"
+      printed_page: 48
+      pdf_page: 48
+      quote: "Advise patients to return to the hospital immediately, if they develop any of the following conditions: … Difficulty in breathing."
+    status: PI_APPROVED
+  - id: URG-PH-9
+    when: {persistent_vomiting: present}
+    then: GO_NOW   # sources disagree: the PI picked the more urgent level (docs/decisions.md)
+    source:
+      publisher: DGHS Bangladesh
+      document: "National Guideline for Clinical Management of Dengue"
+      edition: "5th Edition, 2025"
+      printed_page: 28
+      pdf_page: 28
+      quote: "Warning signs of dengue fever: (CDC 2024) … Persistent vomiting (≥3 episodes in 1 hr or ≥4 in 6 hrs)"
+    status: PI_APPROVED
+  - id: URG-PH-10
+    when: {abdominal_pain: present}
+    then: GO_NOW   # sources disagree: the PI picked the more urgent level (docs/decisions.md)
+    source:
+      publisher: DGHS Bangladesh
+      document: "National Guideline for Clinical Management of Dengue"
+      edition: "5th Edition, 2025"
+      printed_page: 75
+      pdf_page: 75
+      quote: "Advise patients to return to the hospital immediately, if they develop any of the following conditions: … Severe abdominal pain"
+    status: PI_APPROVED
+  - id: URG-PH-11
+    when: {dehydration_signs: present}
+    then: GO_NOW   # sources disagree: the PI picked the more urgent level (docs/decisions.md)
+    source:
+      publisher: DGHS Bangladesh
+      document: "National Guideline for the Management of Measles"
+      edition: "2026"
+      printed_page: 24
+      pdf_page: 26
+      quote: "Signs requiring Immediate return to a health facility … dehydration"
+    status: PI_APPROVED
+  - id: URG-PH-12
+    when: {reduced_urine: present}
+    then: GO_NOW   # sources disagree: the PI picked the more urgent level (docs/decisions.md)
+    source:
+      publisher: DGHS Bangladesh
+      document: "National Guideline for Clinical Management of Dengue"
+      edition: "5th Edition, 2025"
+      printed_page: 75
+      pdf_page: 75
+      quote: "Advise patients to return to the hospital immediately, if they develop any of the following conditions: … Not passing urine for more than 6 hours"
+    status: PI_APPROVED
+  - id: URG-PH-13
+    when: {fever: present, rash: present}
+    then: GO_NOW   # sources disagree: the PI picked the more urgent level (docs/decisions.md)
+    source:
+      publisher: DGHS Bangladesh
+      document: "National Guideline for the Management of Measles"
+      edition: "2026"
+      printed_page: 20
+      pdf_page: 22
+      quote: "Without further delay, the sick person should be brought to the Fever Corner of the nearest health facility, where they will be screened and assessed to determine the appropriate course of care. … All patients having fever and/or rash should be screened at the dedicated fever corner of the health facilities"
+    status: PI_APPROVED
+  - id: URG-PH-14
+    when: {fever: present, age: {"<": 3}}
+    then: GO_NOW   # sources disagree: the PI picked the more urgent level (docs/decisions.md)
+    source:
+      publisher: NICE
+      document: "Fever in under 5s: assessment and initial management (NG143)"
+      edition: "last updated 26 November 2021"
+      printed_page: 8
+      pdf_page: 8
+      quote: "Recognise that children younger than 3 months with a temperature of 38°C or higher are in a high-risk group for serious illness."
+    status: PI_APPROVED
+  - id: URG-PH-15
+    when: {fever: present, age: {"<": 6}}
+    then: FACILITY_24H   # NICE: under 3 months is the rule above, 3 to 6 months needs a face-to-face check
+    source:
+      publisher: NICE
+      document: "Fever in under 5s: assessment and initial management (NG143)"
+      edition: "last updated 26 November 2021"
+      printed_page: 8
+      pdf_page: 8
+      quote: "Recognise that children aged 3 to 6 months with a temperature of 39°C or higher are in at least an intermediate-risk group for serious illness."
+    status: PI_APPROVED
+  - id: URG-PH-16   # added after member C's urgency study (#22); kept by the PI on 16 Dec 2026
+    when: {breathing_difficulty: present}
+    then: GO_NOW
+    source:
+      publisher: DGHS Bangladesh
+      document: "National Guideline for the Management of Measles"
+      edition: "2026"
+      printed_page: 24
+      pdf_page: 26
+      quote: "Signs requiring Immediate return to a health facility … respiratory distress, grunting, severe chest wall indrawing"
+    status: PI_APPROVED
+
+parameters:
+  - id: default_urgency
+    description: Urgency level when no urgency rule fires (GO_NOW | FACILITY_24H | HOME_CARE_CALLBACK)
+    value: HOME_CARE_CALLBACK
+    source: {placeholder: not from a guideline}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: loss_matrix
+    description: >
+      Asymmetric loss, loss[true][decided]. ISOLATE and URGENCY labels are the decisions with
+      the lowest expected loss under this matrix (ties go to the safer option), and VOI uses
+      the same matrix. Placeholder: under-triage costs 3x over-triage (PI choice 2026-10-04 for testing;
+      was 10x, under which GO_NOW held whenever P(GO_NOW) > 1/11, so it never changed).
+    value:
+      isolate: {"yes": {"yes": 0, "no": 3}, "no": {"yes": 1, "no": 0}}   # quoted: bare yes/no are booleans in YAML
+      urgency:
+        GO_NOW: {GO_NOW: 0, FACILITY_24H: 3, HOME_CARE_CALLBACK: 6}
+        FACILITY_24H: {GO_NOW: 1, FACILITY_24H: 0, HOME_CARE_CALLBACK: 3}
+        HOME_CARE_CALLBACK: {GO_NOW: 2, FACILITY_24H: 1, HOME_CARE_CALLBACK: 0}
+    source: {placeholder: not from a guideline}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: base_rates
+    description: >
+      Prior P(present) per choice3 finding in the target caller population, {finding_id: p}.
+      Used for findings (or the share of a reading) that are not_discussed, for ISOLATE and for choosing the
+      next question. Never for URGENCY: what nobody mentioned does not raise it (PI, 16 Dec 2026).
+      Placeholder: 0.1 for symptoms, 0.02 for danger signs.
+    value:
+      fever: 0.1
+      rash: 0.1
+      cough: 0.1
+      runny_nose: 0.1
+      red_eyes: 0.1
+      measles_contact: 0.1
+      breathing_difficulty: 0.1
+      fast_breathing: 0.1
+      chest_indrawing: 0.02
+      unable_to_drink_or_breastfeed: 0.02
+      vomits_everything: 0.02
+      convulsions: 0.02
+      lethargic_or_unconscious: 0.02
+      mouth_ulcers: 0.1
+      eye_clouding: 0.1
+      diarrhoea: 0.1
+      dehydration_signs: 0.1
+      abdominal_pain: 0.1
+      persistent_vomiting: 0.1
+      bleeding: 0.02
+      reduced_urine: 0.1
+      cold_hands_feet: 0.02
+      malnutrition: 0.1
+    source: {placeholder: not from a guideline}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: commit_threshold
+    description: Reader probability of present (or absent) needed to record a finding as present (or absent)
+    value: 0.7
+    source: {placeholder: not from a guideline}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: danger_commit_threshold
+    description: As commit_threshold, for recording a GO_NOW-class finding as present (may be lower, for safety)
+    value: 0.4
+    source: {placeholder: not from a guideline}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: escalation_uncertainty_threshold
+    description: Reader uncertainty (1 - max state probability) on a decision-critical finding above which it counts toward escalation
+    value: 0.5
+    source: {placeholder: not from a guideline}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: escalation_persistence
+    description: Consecutive caregiver utterances the uncertainty must "stay above" the threshold before ESCALATE_TO_CLINICIAN
+    value: 2
+    source: {placeholder: not from a guideline}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: voi_stop_threshold
+    description: Stop asking when max over remaining questions of P(disposition changes) is below this
+    value: 0.05
+    source: {placeholder: not from a guideline}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: voi_answer_confidence
+    description: >
+      How sure the reader is of a clear answer, used when VOI simulates the answer to a question.
+      1.0 assumes perfect reading and overstates the value of asking. Placeholder 0.95 = the
+      Bangla layer's fitted linked_answer confidence (configs/bangla.yaml lexical_confidence).
+    value: 0.95
+    source: {placeholder: engineering estimate from development data, not clinical}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: question_groups
+    description: >
+      Findings asked together as one question (live page next-question only; experiments ignore it).
+      Scored as one question whose answer is "none of them" or "at least one". Placeholder: the
+      seven findings the first placeholder urgency rules sent GO_NOW.
+    value:
+      danger_signs: [convulsions, lethargic_or_unconscious, unable_to_drink_or_breastfeed, vomits_everything,
+                     chest_indrawing, bleeding, cold_hands_feet]
+    source: {placeholder: not from a guideline}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: question_order
+    description: Fixed guideline question order (list of finding ids), the RQ3 comparator
+    value: [age, fever, fever_days, rash, cough, runny_nose, red_eyes, measles_contact, mr_vaccine_doses,
+            breathing_difficulty, fast_breathing, respiratory_rate, chest_indrawing, unable_to_drink_or_breastfeed,
+            vomits_everything, convulsions, lethargic_or_unconscious, mouth_ulcers, eye_clouding, diarrhoea,
+            dehydration_signs, abdominal_pain, persistent_vomiting, bleeding, reduced_urine, cold_hands_feet,
+            malnutrition]
+    source: {placeholder: not from a guideline}
+    status: PENDING_CLINICIAN_REVIEW

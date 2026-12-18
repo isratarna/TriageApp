@@ -1,0 +1,20 @@
+{
+ "kernel": "t24-recogniser-bench-2",
+ "issue": "18: mmBERT-small (the C8 control, seeds 0-2) on the two Indic recognisers' text of the dev calls, without and with speaker labels",
+ "real": true,
+ "sources": ["nowshinanamikaurmee/c8-mmbs"],
+ "jobs": [
+  {"name": "indic-conformer-s0", "kind": "bert", "from": "mmbs-s0.zip", "asr": "indic-conformer", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "indic-conformer-s1", "kind": "bert", "from": "mmbs-s1.zip", "asr": "indic-conformer", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "indic-conformer-s2", "kind": "bert", "from": "mmbs-s2.zip", "asr": "indic-conformer", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "indic-conformer-spk-s0", "kind": "bert", "from": "mmbs-s0.zip", "asr": "indic-conformer-spk", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "indic-conformer-spk-s1", "kind": "bert", "from": "mmbs-s1.zip", "asr": "indic-conformer-spk", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "indic-conformer-spk-s2", "kind": "bert", "from": "mmbs-s2.zip", "asr": "indic-conformer-spk", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "indic-transcribe-s0", "kind": "bert", "from": "mmbs-s0.zip", "asr": "indic-transcribe", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "indic-transcribe-s1", "kind": "bert", "from": "mmbs-s1.zip", "asr": "indic-transcribe", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "indic-transcribe-s2", "kind": "bert", "from": "mmbs-s2.zip", "asr": "indic-transcribe", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "indic-transcribe-spk-s0", "kind": "bert", "from": "mmbs-s0.zip", "asr": "indic-transcribe-spk", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "indic-transcribe-spk-s1", "kind": "bert", "from": "mmbs-s1.zip", "asr": "indic-transcribe-spk", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"},
+  {"name": "indic-transcribe-spk-s2", "kind": "bert", "from": "mmbs-s2.zip", "asr": "indic-transcribe-spk", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "local-asr"}
+ ]
+}

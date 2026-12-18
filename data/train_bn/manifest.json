@@ -1,0 +1,72 @@
+{
+ "source": "runs\\gen\\pool-v1",
+ "sha256": "660fe50b557346c27893db731f63d9ee88d04677145e50ee7c0ed6ef32f8c414",
+ "attempts": 4913,
+ "passed_generator_checks": 2124,
+ "judged": 2124,
+ "kept": 800,
+ "split": {
+  "train": 727,
+  "dev": 73
+ },
+ "second_judge": {
+  "judge": [
+   "gptoss120"
+  ],
+  "read": 971,
+  "kept": 800,
+  "most_disputed": {
+   "breathing_difficulty": 22,
+   "unable_to_drink_or_breastfeed": 21,
+   "vomits_everything": 20,
+   "persistent_vomiting": 17,
+   "eye_clouding": 13,
+   "abdominal_pain": 11,
+   "lethargic_or_unconscious": 11,
+   "red_eyes": 10
+  }
+ },
+ "by_judge_kept_of_judged": {
+  "gemini-3.5-flash-lite": [
+   467,
+   899
+  ],
+  "llama33": [
+   504,
+   1225
+  ]
+ },
+ "variety": {
+  "standard colloquial Bangla as spoken in Bangladesh, in Bengali script": 258,
+  "Banglish: Bangla written in Latin letters with informal, inconsistent spelling": 133,
+  "Bangla with many English words mixed in (code-mixed), in Bengali script": 88,
+  "colloquial Bangla as spoken in Kolkata / West Bengal, in Bengali script": 80,
+  "the Rajshahi regional dialect of Bangla, in Bengali script": 54,
+  "the Sylheti regional dialect of Bangla, in Bengali script": 40,
+  "the Mymensingh regional dialect of Bangla, in Bengali script": 38,
+  "the Barishal regional dialect of Bangla, in Bengali script": 37,
+  "the Chittagonian regional dialect of Bangla, in Bengali script": 36,
+  "the Noakhali regional dialect of Bangla, in Bengali script": 36
+ },
+ "pattern": {
+  "hedge": 186,
+  "correction": 180,
+  "negation": 151,
+  "plain": 150,
+  "numbers": 99,
+  "sibling_distractor": 34
+ },
+ "generator": [
+  [
+   "gpt-4.1-mini",
+   "gpt-4.1-mini-2025-04-14"
+  ]
+ ],
+ "prompt_sha256": [
+  "9dbd3337459769d4482e3f52101956c09faa7db5686ddce882cc7aca6951b8bb"
+ ],
+ "spend_usd_total_generation_and_judging": 8.044378,
+ "labels": "by construction from code-sampled specifications; a call is kept only if a judge of another model family, reading the call without the specification, states all 23 three-way findings identically; with second_judge set, gpt-oss-120b must also state all 23 identically",
+ "known_limits": "regional-dialect calls are LLM-styled, not native; residual label errors exist (judge and generator can share a mistake); estimate the rate with a human review sample",
+ "never": "real calls are never in this file (PI rule, 2026-12-09)"
+}

@@ -1,0 +1,292 @@
+{
+ "user_agent": "guideline-fetcher/1.0",
+ "files": [
+  {
+   "file": "20240521-342849-B-PRESS-READY-PocketGuideDCMC-UPDATE-20dad79a.pdf",
+   "publisher": "CDC",
+   "url": "https://www.cdc.gov/dengue/media/pdfs/2024/05/20240521_342849-B_PRESS_READY_PocketGuideDCMC_UPDATE.pdf",
+   "final_url": "https://www.cdc.gov/dengue/media/pdfs/2024/05/20240521_342849-B_PRESS_READY_PocketGuideDCMC_UPDATE.pdf",
+   "found_on": "https://www.cdc.gov/dengue/hcp/pocketguide/index.html",
+   "fetched": "2026-12-15",
+   "sha256": "20dad79a31da86ccbeca88090d19a0f873d9e45f5517c604d88ee27a25aaa5b8",
+   "size": 360249,
+   "licence": "mostly US public domain; check the document"
+  },
+  {
+   "file": "Dengue-Clinical-Management-Pocket-Guide-Spanish-7cc605a1.pdf",
+   "publisher": "CDC",
+   "url": "https://www.cdc.gov/dengue/media/pdfs/2024/09/Dengue-Clinical-Management-Pocket-Guide-Spanish.pdf",
+   "final_url": "https://www.cdc.gov/dengue/media/pdfs/2024/09/Dengue-Clinical-Management-Pocket-Guide-Spanish.pdf",
+   "found_on": "https://www.cdc.gov/dengue/hcp/pocketguide/index.html",
+   "fetched": "2026-12-15",
+   "sha256": "7cc605a10b297cf5c0d62c5a7083139efc2109f12e9677850563783f650f3eb6",
+   "size": 357365,
+   "licence": "mostly US public domain; check the document"
+  },
+  {
+   "file": "NSSP-Definition-for-Dengue-c5407bf3.pdf",
+   "publisher": "CDC",
+   "url": "https://www.cdc.gov/dengue/media/pdfs/2024/09/NSSP-Definition-for-Dengue.pdf",
+   "final_url": "https://www.cdc.gov/dengue/media/pdfs/2024/09/NSSP-Definition-for-Dengue.pdf",
+   "found_on": "https://www.cdc.gov/dengue/php/public-health-considerations/index.html",
+   "fetched": "2026-12-15",
+   "sha256": "c5407bf341347a9298d15df16b4b469b4a7a8998b1d9a791ca0e6b366dabaad5",
+   "size": 119040,
+   "licence": "mostly US public domain; check the document"
+  },
+  {
+   "file": "response-to-dengue-ee4d6c4b.pdf",
+   "publisher": "CDC",
+   "url": "https://www.cdc.gov/dengue/media/pdfs/2024/08/response_to_dengue.pdf",
+   "final_url": "https://www.cdc.gov/dengue/media/pdfs/2024/08/response_to_dengue.pdf",
+   "found_on": "https://www.cdc.gov/dengue/php/public-health-considerations/index.html",
+   "fetched": "2026-12-15",
+   "sha256": "ee4d6c4b6406b4ad9fdfc7757e8d9ddc650e82fe3f84121e77b3980430b56840",
+   "size": 3938319,
+   "licence": "mostly US public domain; check the document"
+  },
+  {
+   "file": "0df2e8b8533c4d51ac985a974e130e4e-7918c586.pdf",
+   "publisher": "DGHS Bangladesh",
+   "url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dghs/2024/12/0df2e8b8533c4d51ac985a974e130e4e.pdf",
+   "final_url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dghs/2024/12/0df2e8b8533c4d51ac985a974e130e4e.pdf",
+   "found_on": "https://dghs.gov.bd/pages/static-pages/6922e05c933eb65569e26afe",
+   "fetched": "2026-12-15",
+   "sha256": "7918c586b61284679b5cc115dc877f471cb5838a66edfb56f1f5653c1e1e0e29",
+   "size": 4425684,
+   "licence": "no licence stated: cite, do not redistribute"
+  },
+  {
+   "file": "286d104ce01942429e716d6f9c425cdf-034a5f71.pdf",
+   "publisher": "DGHS Bangladesh",
+   "url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dghs/2024/12/286d104ce01942429e716d6f9c425cdf.pdf",
+   "final_url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dghs/2024/12/286d104ce01942429e716d6f9c425cdf.pdf",
+   "found_on": "https://dghs.gov.bd/pages/miscellaneous-infos/national-guideline-for-the-management-of-measles-e2acni-6a88aa0c180aff5b5536fd3b",
+   "fetched": "2026-12-15",
+   "sha256": "034a5f71b895247fd0b6df1b6f0fc62a812fdf5d82d2992e063b450920bca75e",
+   "size": 10965452,
+   "licence": "no licence stated: cite, do not redistribute"
+  },
+  {
+   "file": "6a79f6db16fb4858a4e727205bac89d3-d6996c15.pdf",
+   "publisher": "DGHS Bangladesh",
+   "url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dghs/2024/12/6a79f6db16fb4858a4e727205bac89d3.pdf",
+   "final_url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dghs/2024/12/6a79f6db16fb4858a4e727205bac89d3.pdf",
+   "found_on": "https://dghs.gov.bd/pages/static-pages/6922e05c933eb65569e26afe",
+   "fetched": "2026-12-15",
+   "sha256": "d6996c1533a4e7d62302ac2149ddd167001dc8abccdbef9cd186f19c825d266a",
+   "size": 315056,
+   "licence": "no licence stated: cite, do not redistribute"
+  },
+  {
+   "file": "9bef3ce862c94ba7a65a6f76eb252d35-7a8e8875.pdf",
+   "publisher": "DGHS Bangladesh",
+   "url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dghs/2024/12/9bef3ce862c94ba7a65a6f76eb252d35.pdf",
+   "final_url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dghs/2024/12/9bef3ce862c94ba7a65a6f76eb252d35.pdf",
+   "found_on": null,
+   "fetched": "2026-12-15",
+   "sha256": "7a8e88755fcfd3cddd59203c390e55d0d4fc9a91e12dc8128b5cea93475e4307",
+   "size": 1675203,
+   "licence": "no licence stated: cite, do not redistribute"
+  },
+  {
+   "file": "New-ACR-2020-A4-186acdf3.pdf",
+   "publisher": "DGHS Bangladesh",
+   "url": "https://csc.dghs.gov.bd/assets/downloads/New_ACR_2020_A4.pdf",
+   "final_url": "https://csc.dghs.gov.bd/assets/downloads/New_ACR_2020_A4.pdf",
+   "found_on": "https://dghs.gov.bd/pages/miscellaneous-infos/national-guideline-for-the-management-of-measles-e2acni-6a88aa0c180aff5b5536fd3b",
+   "fetched": "2026-12-15",
+   "sha256": "186acdf3b6c8c2d923823ae470e7767e2badeedc8ca013edf6a6b22b9e5f9561",
+   "size": 476964,
+   "licence": "no licence stated: cite, do not redistribute"
+  },
+  {
+   "file": "ced4790ce65d4052bbab9d804ad6e1fd-b76a57e5.pdf",
+   "publisher": "DGHS Bangladesh",
+   "url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dghs/2024/12/ced4790ce65d4052bbab9d804ad6e1fd.pdf",
+   "final_url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dghs/2024/12/ced4790ce65d4052bbab9d804ad6e1fd.pdf",
+   "found_on": "https://dghs.gov.bd/pages/static-pages/6922e05c933eb65569e26afe",
+   "fetched": "2026-12-15",
+   "sha256": "b76a57e50b0b70303c0ef009d5461ad86fbfba9f223581d2356bd85253d4b9e9",
+   "size": 6611623,
+   "licence": "no licence stated: cite, do not redistribute"
+  },
+  {
+   "file": "daee306a-6e29-43c2-9e7e-d605a3995d9e-c8f4abb3.pdf",
+   "publisher": "DGHS Bangladesh",
+   "url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dghs/2026/7/daee306a-6e29-43c2-9e7e-d605a3995d9e.pdf",
+   "final_url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dghs/2026/7/daee306a-6e29-43c2-9e7e-d605a3995d9e.pdf",
+   "found_on": null,
+   "fetched": "2026-12-15",
+   "sha256": "c8f4abb3af599c9e4d755036dc5a68b335411b6cb3c90dd91c406e21d193e2a6",
+   "size": 8814569,
+   "licence": "no licence stated: cite, do not redistribute"
+  },
+  {
+   "file": "eefa0325606c4205a6d7acc6260a4237-7e9e3a51.pdf",
+   "publisher": "DGHS Bangladesh",
+   "url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dghs/2024/12/eefa0325606c4205a6d7acc6260a4237.pdf",
+   "final_url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dghs/2024/12/eefa0325606c4205a6d7acc6260a4237.pdf",
+   "found_on": "https://dghs.gov.bd/pages/static-pages/6922e05c933eb65569e26afe",
+   "fetched": "2026-12-15",
+   "sha256": "7e9e3a511486bf15b14712274b4c3f0b29e4e942a471bac4a5ccf10fa052b3fe",
+   "size": 777037,
+   "licence": "no licence stated: cite, do not redistribute"
+  },
+  {
+   "file": "fever-in-under-5s-assessment-and-initial-management-pdf-66141778137541-31e16b2d.pdf",
+   "publisher": "NICE",
+   "url": "https://www.nice.org.uk/guidance/ng143/resources/fever-in-under-5s-assessment-and-initial-management-pdf-66141778137541",
+   "final_url": "https://www.nice.org.uk/guidance/ng143/resources/fever-in-under-5s-assessment-and-initial-management-pdf-66141778137541",
+   "found_on": null,
+   "fetched": "2026-12-15",
+   "sha256": "31e16b2dfc4dd60e897640aeb5c6a06d132826c2990280526e857c9084ea2aac",
+   "size": 218071,
+   "licence": "NICE copyright: cite, do not redistribute"
+  },
+  {
+   "file": "content-1d270894.pdf",
+   "publisher": "WHO",
+   "url": "https://iris.who.int/server/api/core/bitstreams/c39c52ff-f785-45bc-94f1-2717909dfcdb/content",
+   "final_url": "https://iris.who.int/server/api/core/bitstreams/c39c52ff-f785-45bc-94f1-2717909dfcdb/content",
+   "found_on": "https://www.who.int/publications/i/item/9789241548045",
+   "fetched": "2026-12-15",
+   "sha256": "1d2708940727bb5d1275e66b93f1428efb5636333eceff8525593c684f8097da",
+   "size": 3605201,
+   "licence": "per document (all rights reserved or CC BY-NC-SA 3.0 IGO): cite, do not redistribute"
+  },
+  {
+   "file": "content-699835bd.pdf",
+   "publisher": "WHO",
+   "url": "https://iris.who.int/server/api/core/bitstreams/f99e5950-6e13-402b-9c2c-9e0d62adc93e/content",
+   "final_url": "https://iris.who.int/server/api/core/bitstreams/f99e5950-6e13-402b-9c2c-9e0d62adc93e/content",
+   "found_on": "https://www.who.int/publications/i/item/9789240002869",
+   "fetched": "2026-12-15",
+   "sha256": "699835bd7d5bb4a10eab3c241fdff74df11c690fb71b330b2518086ca5bae72f",
+   "size": 4758087,
+   "licence": "per document (all rights reserved or CC BY-NC-SA 3.0 IGO): cite, do not redistribute"
+  },
+  {
+   "file": "content-9006d2df.pdf",
+   "publisher": "WHO",
+   "url": "https://iris.who.int/server/api/core/bitstreams/e5a2ace4-c5ae-462d-b28c-1ac1d1a351ca/content",
+   "final_url": "https://iris.who.int/server/api/core/bitstreams/e5a2ace4-c5ae-462d-b28c-1ac1d1a351ca/content",
+   "found_on": "https://www.who.int/publications/i/item/9789241516365",
+   "fetched": "2026-12-15",
+   "sha256": "9006d2df0a1833e487f1a8e53e2a0c16a41339e0e73a99397f66dcc81e0d57f5",
+   "size": 1198852,
+   "licence": "per document (all rights reserved or CC BY-NC-SA 3.0 IGO): cite, do not redistribute"
+  },
+  {
+   "file": "content-cbbe4513.pdf",
+   "publisher": "WHO",
+   "url": "https://iris.who.int/server/api/core/bitstreams/634a55a5-327e-459b-a633-0650fe8ad6c9/content",
+   "final_url": "https://iris.who.int/server/api/core/bitstreams/634a55a5-327e-459b-a633-0650fe8ad6c9/content",
+   "found_on": "https://www.who.int/publications/i/item/9789240111110",
+   "fetched": "2026-12-15",
+   "sha256": "cbbe4513ef91cc6bf84a2c2fe73e78e3727da3fefb7c928723ed6ebf477935ea",
+   "size": 1320136,
+   "licence": "per document (all rights reserved or CC BY-NC-SA 3.0 IGO): cite, do not redistribute"
+  }
+ ],
+ "by_hand": [
+  {
+   "file": "imci_chartbook_2014.pdf",
+   "publisher": "WHO",
+   "url": "https://cdn.who.int/media/docs/default-source/mca-documents/9789241506823_chartbook_eng.pdf",
+   "note": "cdn.who.int refuses automated clients (robots.txt: HTTP 403)",
+   "recorded": "2026-12-15",
+   "sha256": "d10fd1d040bdbdb6db4254b8095e1d1722d0a3d2f80c3651b3003301a8a6959f",
+   "size": 5304059,
+   "licence": "cite, do not redistribute"
+  },
+  {
+   "file": "iccm_chw_chart_2014.pdf",
+   "publisher": "WHO and UNICEF",
+   "url": "https://www.childhealthtaskforce.org/sites/default/files/2019-06/Caring%20for%20Sick%20Child%20in%20the%20Community%20CHW%20Chart%20Booklet%28WHO%2CUNICEF%2C2014%29.pdf",
+   "note": "copy on a site that is not an official publisher: read, not cited in quotes.yaml",
+   "recorded": "2026-12-15",
+   "sha256": "a48907d6ab7a72c2d1b6a47a64a1a129c6c71470d56858ea4d2a090f4eea5042",
+   "size": 8793353,
+   "licence": "cite, do not redistribute"
+  },
+  {
+   "file": "ccc_decision_logic.xlsx",
+   "publisher": "WHO",
+   "url": "https://smart.who.int/dak-ccc/decision-logic.html",
+   "note": "spreadsheet, not a PDF: read, not cited in quotes.yaml",
+   "recorded": "2026-12-15",
+   "sha256": "c8b59dd68144f8e4d33b85a8ee75d1ae389ce507ed1725ad9af416787b23a389",
+   "size": 182649,
+   "licence": "cite, do not redistribute"
+  }
+ ],
+ "failed": [
+  {
+   "url": "https://dghs.portal.gov.bd/site/page/aeeaf167-50f2-454a-8937-92c5086486eb",
+   "found_on": null,
+   "reason": "Refused: site unreachable, robots.txt not read (<urlopen error [Errno 11001] getaddrinfo failed>)"
+  },
+  {
+   "url": "https://old.dghs.gov.bd/index.php/en/home/5431-revised-guideline-for-clinical-management-of-dengue",
+   "found_on": null,
+   "reason": "Refused: site unreachable, robots.txt not read (<urlopen error [WinError 10060] A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond>)"
+  },
+  {
+   "url": "http://nnhp.dghs.gov.bd/?page_id=49843",
+   "found_on": null,
+   "reason": "Refused: site unreachable, robots.txt not read (<urlopen error [Errno 11001] getaddrinfo failed>)"
+  },
+  {
+   "url": "https://ncvbdc.mohfw.gov.in/Doc/National%20Guidelines%20for%20Clinical%20Management%20of%20Dengue%20Fever%202023.pdf",
+   "found_on": null,
+   "reason": "Refused: site refuses automated clients (robots.txt: HTTP 403)"
+  },
+  {
+   "url": "https://ncvbdc.mohfw.gov.in/index1.php?lang=1&level=1&sublinkid=5899&lid=3686",
+   "found_on": null,
+   "reason": "Refused: site refuses automated clients (robots.txt: HTTP 403)"
+  },
+  {
+   "url": "https://www.wbhealth.gov.in/",
+   "found_on": null,
+   "reason": "Refused: site unreachable, robots.txt not read (<urlopen error [WinError 10060] A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond>)"
+  },
+  {
+   "url": "https://old.dghs.gov.bd/images/docs/Other_Publication/Online%20Guide%20Book%2016_11_2015.pdf",
+   "found_on": "https://dghs.gov.bd/pages/miscellaneous-infos/national-guideline-for-the-management-of-measles-e2acni-6a88aa0c180aff5b5536fd3b",
+   "reason": "Refused: site unreachable, robots.txt not read (<urlopen error [WinError 10060] A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond>)"
+  },
+  {
+   "url": "https://dghs.gov.bd/images/docs/Publicaations/Mapping%20of%20Health%20Professional%20Education%20Institutions%20in%20Bangladesh.pdf",
+   "found_on": "https://dghs.gov.bd/pages/miscellaneous-infos/national-guideline-for-the-management-of-measles-e2acni-6a88aa0c180aff5b5536fd3b",
+   "reason": "HTTPError: HTTP Error 404: Not Found"
+  },
+  {
+   "url": "https://cdn.who.int/media/docs/default-source/mca-documents/9789241506823_chartbook_eng.pdf?sfvrsn=cccea3a6_1&download=true",
+   "found_on": "https://www.who.int/publications/m/item/integrated-management-of-childhood-illness---chart-booklet-(march-2014)",
+   "reason": "Refused: site refuses automated clients (robots.txt: HTTP 403)"
+  },
+  {
+   "url": "https://www.cdc.gov/dengue/communication-resources/index.html",
+   "found_on": "https://www.cdc.gov/dengue/hcp/clinical-signs/guidelines.html",
+   "reason": "TimeoutError: The read operation timed out"
+  },
+  {
+   "url": "https://dghs.gov.bd/pages/miscellaneous-infos/%E0%A6%A1%E0%A7%87%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A7%81-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A7%87%E0%A6%B8-%E0%A6%B0%E0%A6%BF%E0%A6%B2%E0%A6%BF%E0%A6%9C-%E0%A7%A7%E0%A7%A8%E0%A7%A7%E0%A7%A8%E0%A7%A8%E0%A7%A6%E0%A7%A8%E0%A7%AC-29lg3y-6b1fd124e79943b17e873858",
+   "found_on": "https://dghs.gov.bd/pages/miscellaneous-infos?filters=%7B%22miscellaneous_info_type%22%3A%226a9cf0471fa8cd87d1f50227%22%7D",
+   "reason": "HTTPError: HTTP Error 500: Internal Server Error"
+  },
+  {
+   "url": "https://dghs.gov.bd/pages/miscellaneous-infos/%E0%A6%A1%E0%A7%87%E0%A6%99%E0%A7%8D%E0%A6%97%E0%A7%81-%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A7%87%E0%A6%B8-%E0%A6%B0%E0%A6%BF%E0%A6%B2%E0%A6%BF%E0%A6%9C-%E0%A7%A7%E0%A7%A7%E0%A7%A7%E0%A7%A8%E0%A7%A8%E0%A7%A6%E0%A7%A8%E0%A7%AC-uscqrf-6b1fd0f4b155d4e9f4356c89",
+   "found_on": "https://dghs.gov.bd/pages/miscellaneous-infos?filters=%7B%22miscellaneous_info_type%22%3A%226a9cf0471fa8cd87d1f50227%22%7D",
+   "reason": "HTTPError: HTTP Error 500: Internal Server Error"
+  },
+  {
+   "url": "https://www.cdc.gov/dengue/hcp/clinical-care/cdc.gov/dengue/hcp/clinical-care/index.html",
+   "found_on": "https://www.cdc.gov/dengue/hcp/clinical-care/index.html",
+   "reason": "HTTPError: HTTP Error 404: Not Found"
+  }
+ ],
+ "not_visited": []
+}

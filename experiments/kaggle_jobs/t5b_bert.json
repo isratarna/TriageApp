@@ -1,0 +1,85 @@
+{
+ "kernel": "t5b-bert",
+ "issue": "T5b (docs/PLAN_V2.md): BanglaBERT and XLM-R-base classifiers on the r3n training calls, same seeds, dev sets only",
+ "real": true,
+ "jobs": [
+  {
+   "name": "bbert-s0",
+   "kind": "bert",
+   "readers": "bert",
+   "args": "--base csebuetnlp/banglabert --epochs 5 --seed 0 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl data/train_bn/pool_v3.jsonl data/train_bn/pool_noisy.jsonl",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a",
+    "gen-dev",
+    "probe"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "xlmr-s0",
+   "kind": "bert",
+   "readers": "bert",
+   "args": "--base FacebookAI/xlm-roberta-base --epochs 5 --seed 0 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl data/train_bn/pool_v3.jsonl data/train_bn/pool_noisy.jsonl",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a",
+    "gen-dev",
+    "probe"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "bbert-s1",
+   "kind": "bert",
+   "readers": "bert",
+   "args": "--base csebuetnlp/banglabert --epochs 5 --seed 1 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl data/train_bn/pool_v3.jsonl data/train_bn/pool_noisy.jsonl",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a",
+    "gen-dev",
+    "probe"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "xlmr-s1",
+   "kind": "bert",
+   "readers": "bert",
+   "args": "--base FacebookAI/xlm-roberta-base --epochs 5 --seed 1 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl data/train_bn/pool_v3.jsonl data/train_bn/pool_noisy.jsonl",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a",
+    "gen-dev",
+    "probe"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "bbert-s2",
+   "kind": "bert",
+   "readers": "bert",
+   "args": "--base csebuetnlp/banglabert --epochs 5 --seed 2 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl data/train_bn/pool_v3.jsonl data/train_bn/pool_noisy.jsonl",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a",
+    "gen-dev",
+    "probe"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "xlmr-s2",
+   "kind": "bert",
+   "readers": "bert",
+   "args": "--base FacebookAI/xlm-roberta-base --epochs 5 --seed 2 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl data/train_bn/pool_v3.jsonl data/train_bn/pool_noisy.jsonl",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a",
+    "gen-dev",
+    "probe"
+   ],
+   "conditions": "clean"
+  }
+ ]
+}

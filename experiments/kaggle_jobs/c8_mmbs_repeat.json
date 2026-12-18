@@ -1,0 +1,29 @@
+{
+ "kernel": "c8-mmbs-repeat",
+ "issue": "C8 (GitHub #27): the control's seeds 0 and 1 trained again unchanged, to measure how far two runs of one seed differ (control dev-B 0.807 vs T22's 0.823)",
+ "real": true,
+ "jobs": [
+  {
+   "name": "mmbs-s0-again",
+   "kind": "bert",
+   "readers": "bert",
+   "args": "--base jhu-clsp/mmBERT-small --max-len 1024 --epochs 5 --seed 0 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl data/train_bn/pool_v3.jsonl data/train_bn/pool_noisy.jsonl",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  },
+  {
+   "name": "mmbs-s1-again",
+   "kind": "bert",
+   "readers": "bert",
+   "args": "--base jhu-clsp/mmBERT-small --max-len 1024 --epochs 5 --seed 1 --extra-calls data/train_bn/pool.jsonl data/train_bn/pool_v2.jsonl data/train_bn/pool_v3.jsonl data/train_bn/pool_noisy.jsonl",
+   "bench": [
+    "real-dev-b",
+    "real-dev-a"
+   ],
+   "conditions": "clean"
+  }
+ ]
+}

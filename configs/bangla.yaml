@@ -1,0 +1,594 @@
+# Bangla language layer for the "smart" readers (src/triage/bangla.py, src/triage/smart.py).
+#
+# LINGUISTIC resources, not clinical rules: which everyday words a caregiver may use for a
+# finding, which words negate or hedge a statement, and how speech-recognition misspellings are
+# folded together. They encode no triage decision, threshold or diagnosis. They are still an
+# engineer draft (the engineer is not a native speaker): every item stays
+# PENDING_CLINICIAN_REVIEW until a native speaker and the PI review it, and a final run refuses
+# to use a reader built on PENDING items (protocol rule 1). The registry's own `bn` and
+# `synonyms_bn` fields remain the clinicians' to fill; this file does not replace them.
+#
+# Cue syntax (all text is NFC-normalized, lower-cased and spelling-folded before matching):
+#   - A cue is a phrase. Its words must occur in order in one clause, with at most `max_gap`
+#     other words between consecutive cue words.
+#   - A cue word matches a spoken word exactly or followed by a common inflection
+#     (`suffixes` below): কাশি matches কাশিও, শ্বাস matches শ্বাসের.
+#   - A cue word ending in * matches any word that starts with it (verb stems: উঠ* -> উঠেছে).
+#   - `present`: phrases that say the finding is there. `absent`: phrases that say it is not
+#     there without a negation word (পানি খাচ্ছে = is drinking). A negation after a cue flips it.
+#   - `exclude`: if one of these words is in the same clause, the cue is ignored there
+#     (হামের টিকা is about the vaccine, not about measles contact).
+#   - `denied_with`: findings whose denial also denies this one (no vomiting at all -> does not
+#     vomit everything). Only denials propagate, never affirmations.
+#   - `context`: words that tie a number phrase to a quantity finding (age, days, doses, breaths).
+version: 0.2.0  # 2026-10-04: asr_variants, Bangla-script English cues, ঵ fold, yes variants
+
+cues:
+  - id: fever
+    label_bn: জ্বর
+    question_bn: "বাচ্চার কি জ্বর আছে?"
+    present: [জ্বর, জ্বরে*, গা গরম, গা গরম*, শরীর গরম, গরম গরম লাগ*, গা পুড়*, তাপমাত্রা বেশি,
+              fever, jor, jwor, jhor, temperature, temp,
+              ফিভার, ফিবার, ফিবোর, ফিভোর]  # 2026-10-04: English as speech recognition writes it
+    absent: [জ্বর নেই, গা ঠান্ডা আছে]
+    exclude: []
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: rash
+    label_bn: গায়ে দানা বা র‍্যাশ
+    question_bn: "বাচ্চার গায়ে কি দানা বা র‍্যাশ উঠেছে?"
+    present: [দানা, র‍্যাশ, র‍্যাস, রাশ, রেশ, স্পট, স্পটস, ফুসকুড়ি, গোটা, গুটি, লাল লাল দাগ, লাল দাগ, লাল লাল কিছু,
+              কী যেন উঠ*, কী যেন ওঠ*, কিছু উঠ*, কিছু ওঠ*, ছোট ছোট কিছু, rash, spots, red spots, dana, guti, fuskuri]
+    absent: []
+    exclude: []
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: cough
+    label_bn: কাশি
+    question_bn: "বাচ্চার কি কাশি আছে?"
+    present: [কাশি, কাশ*, খুকখুক, খুসখুস, cough, kashi, kasi, কফ, কাফ, কফিং]  # কফ: English in Bangla script
+    absent: []
+    exclude: []
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: runny_nose
+    label_bn: সর্দি বা নাক দিয়ে পানি পড়া
+    question_bn: "বাচ্চার কি সর্দি আছে, বা নাক দিয়ে পানি পড়ছে?"
+    present: [সর্দি, নাক দিয়ে পানি, নাক দিয়ে সর্দি, নাক বন্ধ, নাক টান*, runny nose, cold, sordi, shordi,
+              রানি নোজ, রানিং নোজ, রনি নোজ]
+    absent: []
+    exclude: []
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: red_eyes
+    label_bn: চোখ লাল
+    question_bn: "বাচ্চার চোখ কি লাল হয়েছে?"
+    present: [চোখ লাল, চোখ লালচে, চোখ দুটো লাল, চোখ জ্বালা, চোখ দিয়ে পানি, চোখ ফোলা, লাল চোখ,
+              red eyes, red eye, eyes red, eye red, chokh lal]
+    absent: [চোখ ঠিক আছে, চোখ ভালো]
+    exclude: []
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: measles_contact
+    label_bn: হামের রোগীর সংস্পর্শ
+    question_bn: "আশেপাশে কারো কি হাম হয়েছে?"
+    present: [হাম হয়েছিল, হাম হয়েছে, হাম হইছে, হাম হইছিল, হামের রোগী, হাম ছিল, হাম উঠ*,
+              কারো হাম, বাচ্চার হাম, measles contact, had measles, measles case]
+    absent: [কারো হাম হয়নি, কারো হাম নেই]
+    exclude: [টিকা, টীকা, ভ্যাকসিন, vaccine, tika]
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: breathing_difficulty
+    label_bn: শ্বাসকষ্ট
+    question_bn: "বাচ্চার কি শ্বাস নিতে কষ্ট হচ্ছে?"
+    present: [শ্বাসকষ্ট, শ্বাস কষ্ট, শ্বাসের কষ্ট, শ্বাস নিতে কষ্ট, দম নিতে কষ্ট, দম বন্ধ, হাঁপা*,
+              শ্বাস আটকে, breathing difficulty, difficulty breathing, shash koshto, shashkoshto]
+    absent: [শ্বাস স্বাভাবিক, শ্বাস ঠিক আছে]
+    exclude: []
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: fast_breathing
+    label_bn: দ্রুত শ্বাস
+    question_bn: "বাচ্চা কি ঘন ঘন শ্বাস নিচ্ছে?"
+    present: [জোরে জোরে শ্বাস, ঘন ঘন শ্বাস, তাড়াতাড়ি শ্বাস, দ্রুত শ্বাস, শ্বাস খুব দ্রুত, হাঁপা*,
+              fast breathing, breathing fast, ghono ghono shash]
+    absent: [শ্বাস স্বাভাবিক]
+    exclude: []
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: chest_indrawing
+    label_bn: বুকের নিচ ভেতরে ঢুকে যাওয়া
+    question_bn: "শ্বাস নেওয়ার সময় বুকের নিচের দিকটা কি ভেতরে ঢুকে যায়?"
+    present: [বুক ভেতরে ঢুক*, বুকের নিচটা ভেতরে, বুকের নিচ ভেতরে, বুক দেবে যা*, বুকের খাঁচা ঢুক*,
+              পাঁজর ভেতরে, chest indrawing, chest going in]
+    absent: []
+    exclude: []
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: unable_to_drink_or_breastfeed
+    label_bn: পান করতে বা বুকের দুধ খেতে না পারা
+    # mmBERT reads a bare "হ্যাঁ" to most other wordings (the old one too) as a denial: test yes and no before changing it
+    question_bn: "বাচ্চা কি খাওয়া বন্ধ করে দিয়েছে, পানি বা বুকের দুধও খাচ্ছে না?"
+    present: [খেতে পারছে না, খেতে পারে না, পানি খেতে পারছে না, দুধ টানতে পারছে না, দুধ টানতে পারে না,
+              দুধ খাচ্ছে না, দুধ খায় না, কিছুই খেতে পারছে না, পানিও খাচ্ছে না, cannot drink,
+              unable to drink, not breastfeeding, can't drink,
+              টানতে পারছে না, টানতে পারে না, খেতে না পারা]  # 2026-10-04: infant-months script; label wording
+    absent: [পানি খাচ্ছে, পানি খায়, দুধ খাচ্ছে, দুধ খায়, খেতে পারছে, খেতে পারে, ভালো খাচ্ছে,
+             drinking well, is drinking]
+    exclude: [শ্বাস, দম]  # শ্বাস টানতে পারছে না = cannot draw breath
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: vomits_everything
+    label_bn: যা খায় সব বমি করে দেয়
+    question_bn: "বাচ্চা যা খায়, সবই কি বমি করে ফেলে?"
+    present: [সব বমি, পেটে থাকছে না, পেটে থাকে না, পেটে রাখতে পারছে না, যা খায় তাই বমি, যা খায় সব, সবকিছু বমি,
+              vomits everything, everything comes out]
+    absent: []
+    exclude: []
+    denied_with: [persistent_vomiting]
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: convulsions
+    label_bn: খিঁচুনি
+    question_bn: "বাচ্চার কি খিঁচুনি হয়েছে?"
+    present: [খিঁচুনি, খিচুনি, খিঁচ*, হাত পা শক্ত, হাত-পা শক্ত, কাঁপুনি দিয়ে, ফিট, convulsion,
+              convulsions, fits, seizure, khichuni]
+    absent: []
+    exclude: []
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: lethargic_or_unconscious
+    label_bn: নেতিয়ে পড়া বা অজ্ঞান
+    question_bn: "বাচ্চা কি নেতিয়ে পড়েছে বা অজ্ঞান হয়ে গেছে?"
+    present: [নেতিয়ে, নেতিয়ে পড়*, নিস্তেজ, ঝিমা*, অজ্ঞান, জ্ঞান নেই, সাড়া দিচ্ছে না, সাড়া দেয় না,
+              ঘুম ঘুম, খুব দুর্বল, lethargic, unconscious, not responding, drowsy]
+    absent: [খেলাধুলা করছে, খেলছে, চঞ্চল]
+    exclude: []
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: mouth_ulcers
+    label_bn: মুখে ঘা
+    question_bn: "বাচ্চার মুখে কি ঘা হয়েছে?"
+    present: [মুখে ঘা, মুখের ভেতর ঘা, মুখে ক্ষত, মুখে সাদা দাগ, জিহ্বায় ঘা, মুখে ফোসকা, mouth ulcer,
+              mouth ulcers, mouth sores]
+    absent: []
+    exclude: []
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: eye_clouding
+    label_bn: চোখ ঘোলা
+    question_bn: "বাচ্চার চোখ কি ঘোলা হয়ে গেছে?"
+    present: [চোখ ঘোলা, চোখে সাদা, চোখের মণি সাদা, ঝাপসা, cloudy eye, eye clouding, clouding]
+    absent: []
+    exclude: []
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: diarrhoea
+    label_bn: পাতলা পায়খানা
+    question_bn: "বাচ্চার কি পাতলা পায়খানা হচ্ছে?"
+    present: [পাতলা পায়খানা, ডায়রিয়া, ডাইরিয়া, পায়খানা পাতলা, বারবার পায়খানা, পেট খারাপ, loose motion,
+              diarrhoea, diarrhea, patla paykhana]
+    absent: [পায়খানা স্বাভাবিক, পায়খানা ঠিক আছে]
+    exclude: []
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: dehydration_signs
+    label_bn: পানিশূন্যতার লক্ষণ
+    question_bn: "বাচ্চার চোখ কি গর্তে বসে গেছে, বা মুখ শুকিয়ে গেছে?"
+    present: [পানিশূন্যতা, চোখ বসে, চোখ গর্তে, মুখ শুকনা, মুখ শুকিয়ে, ঠোঁট শুকনা, ঠোঁট শুকিয়ে,
+              কাঁদলে চোখে পানি আসে না, চামড়া টানলে, dehydrated, dehydration, sunken eyes, dry mouth]
+    absent: []
+    exclude: []
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: abdominal_pain
+    label_bn: পেটে ব্যথা
+    question_bn: "বাচ্চার কি পেটে ব্যথা আছে?"
+    present: [পেটে ব্যথা, পেট ব্যথা, পেটব্যথা, পেটে ব্যাথা, পেট ব্যাথা, পেট কামড়া*, পেট মোচড়া*,
+              stomach pain, abdominal pain, tummy pain, pet betha, pet batha, pain]
+    absent: []
+    exclude: [মাথা, মাথাব্যথা, গা, হাত, পা, গিরা, চোখ, head, headache]
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: persistent_vomiting
+    label_bn: বারবার বমি
+    question_bn: "বাচ্চা কি বারবার বমি করছে?"
+    present: [বারবার বমি, বার বার বমি, বমি করছে, বমি হচ্ছে, বমি করে, বমি, বমি বমি, vomiting, vomit,
+              bomi]
+    absent: []
+    exclude: []
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: bleeding
+    label_bn: রক্তপাত (মাড়ি, নাক, পায়খানা বা বমিতে)
+    question_bn: "বাচ্চার মাড়ি, নাক, পায়খানা বা বমিতে কি রক্ত দেখা গেছে?"
+    present: [রক্তপাত, রক্ত পড়*, রক্ত যা*, রক্ত বের, মাড়ি দিয়ে রক্ত, নাক দিয়ে রক্ত, পায়খানায় রক্ত, বমিতে রক্ত,
+              কালো পায়খানা, রক্ত, bleeding, blood, rokto]
+    absent: []
+    exclude: [পরীক্ষা, টেস্ট, test, রক্তের পরীক্ষা]
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: reduced_urine
+    label_bn: প্রস্রাব কমে যাওয়া
+    question_bn: "বাচ্চার প্রস্রাব কি কমে গেছে?"
+    present: [প্রস্রাব কম, প্রস্রাব অনেক কম, প্রস্রাব হচ্ছে না, প্রস্রাব কমে, পেশাব কম, পেশাব হচ্ছে না,
+              প্রস্রাব হয় না, less urine, not peeing, reduced urine, prosrab kom]
+    absent: [প্রস্রাব ঠিক আছে, প্রস্রাব স্বাভাবিক, ঠিকমতো প্রস্রাব]
+    exclude: []
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: cold_hands_feet
+    label_bn: হাত-পা ঠান্ডা
+    question_bn: "বাচ্চার হাত-পা কি ঠান্ডা হয়ে গেছে?"
+    present: [হাত পা ঠান্ডা, হাত-পা ঠান্ডা, হাত পা ঠাণ্ডা, পা ঠান্ডা, হাত ঠান্ডা, cold hands, cold feet,
+              hat pa thanda]
+    absent: [হাত পা গরম]
+    exclude: []
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: malnutrition
+    label_bn: অপুষ্টি
+    question_bn: "বাচ্চা কি খুব রোগা বা শুকিয়ে গেছে?"
+    present: [অপুষ্টি, খুব রোগা, খুব শুকনা, হাড্ডিসার, ওজন কমে, ওজন কম, malnutrition, very thin,
+              underweight]
+    absent: []
+    exclude: []
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+quantity_context:
+  # Words near a number phrase (same clause, or the health worker's question just before) that
+  # tie it to a quantity finding. `base` is the base unit of numbers.py the phrase must have.
+  - id: age
+    question_bn: "বাচ্চার বয়স কত?"
+    base: [months]
+    words: [বয়স, বয়েস, বছর, মাস, age, old, boyosh, boyos]
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: fever_days
+    question_bn: "জ্বর কত দিন ধরে?"
+    base: [days]
+    implies: fever   # "how many days of fever?" -> "five days" affirms the fever
+    words: [জ্বর, গরম, fever, jor, দিন ধরে, দিনের]
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: mr_vaccine_doses
+    question_bn: "হামের টিকা কয়টা দেওয়া হয়েছে?"
+    base: [count]
+    words: [টিকা, টীকা, ডোজ, ভ্যাকসিন, vaccine, dose, doses, tika, এমআর, mr]
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: respiratory_rate
+    question_bn: "এক মিনিটে বাচ্চা কতবার শ্বাস নেয়?"
+    base: [count]
+    words: [শ্বাস, নিঃশ্বাস, breath, breaths, breathing, মিনিটে, minute]
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+asr_variants:
+  # Speech-recognition spellings rewritten to the word the layer reads, before cue matching
+  # (bangla.repair). Whole words only, inside one clause. Derived from the word alignment of the
+  # TTS -> Groq Whisper round trip on the DEVELOPMENT scripts set (python -m triage asr-roundtrip
+  # --set scripts); `seen` counts substitutions there. probe_v3 is held out from this list.
+  # Guards: alone (the clause is this word only), only_last (last word of the clause), after_number,
+  # before_number, next_in (next word must be one of), not_next / not_prev (next / previous word must
+  # not be one of). Guard words are spelling-folded like everything else.
+  # `ambiguous: true`: the heard word is also a real word with another meaning; evidence that rests
+  # on such a rewrite gets kind asr_variant (lower confidence, parameters below) and is shown on the page.
+  - id: jwor
+    means: জ্বর
+    heard: [জার, জোর, জওর, জাওর, জঔর]
+    guards: {not_next: [করে, করি, করেই, করছি, করছে, দিয়ে, দিয়া, দিচ্ছি, দিচ্ছে, গলায়, খাটিয়ে]}
+    ambiguous: true   # জোর = force / strength (গায়ে জোর নাই = no strength)
+    seen: 29
+    source: {derived_from: runs/asr/dev-scripts-groq (Gemini TTS -> Groq Whisper on the DEVELOPMENT scripts set), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: jwor_spelling
+    means: জ্বর
+    heard: [যর]   # folds like জর; the cue matcher already reads it, the fine-tuned model does not
+    guards: {}
+    ambiguous: false
+    seen: 1
+    source: {reported_by: live page trial (2026-12-16), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: march_month
+    means: মাস
+    heard: [মার্চ]
+    guards: {after_number: true, not_next: [মাসে, মাসের, মাস, থেকে, তারিখ, তারিখে, তারিখের]}
+    ambiguous: true   # "৫ মার্চ" can be a date; the user reported ছয় মাস -> ছয় মার্চ as common
+    seen: 0
+    source: {reported_by: PI (2026-10-04), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: mash
+    means: মাস
+    heard: [মাশ, মাষ]
+    guards: {}
+    ambiguous: false
+    seen: 3   # block transcripts: ছয় মাস -> ছায় মাশ (the PI's example)
+    source: {derived_from: runs/asr/dev-scripts-groq (Gemini TTS -> Groq Whisper on the DEVELOPMENT scripts set), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: nei
+    means: নেই
+    heard: [নিই, নে, নি]
+    guards: {only_last: true}
+    ambiguous: true   # নে = take (imperative), নিই = I take: a wrong negation flips a finding
+    seen: 5
+    source: {derived_from: runs/asr/dev-scripts-groq (Gemini TTS -> Groq Whisper on the DEVELOPMENT scripts set), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: bochor
+    means: বছর
+    heard: [বছোর, বাছোর, বচ্ছর, বচ্ছুর, বচ্র, বছ্ছর, বচর]
+    guards: {}
+    ambiguous: false
+    seen: 17
+    source: {derived_from: runs/asr/dev-scripts-groq (Gemini TTS -> Groq Whisper on the DEVELOPMENT scripts set), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: boyos
+    means: বয়স
+    heard: [বয়]
+    guards: {before_number: true}
+    ambiguous: false
+    seen: 6
+    source: {derived_from: runs/asr/dev-scripts-groq (Gemini TTS -> Groq Whisper on the DEVELOPMENT scripts set), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: number_six
+    means: ছয়
+    heard: [ছায়, ছাই, ছই]
+    guards: {next_in: [মাস, বছর, দিন, সপ্তাহ, সপ্তা]}
+    ambiguous: false
+    seen: 2
+    source: {derived_from: runs/asr/dev-scripts-groq (Gemini TTS -> Groq Whisper on the DEVELOPMENT scripts set), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: number_seven
+    means: সাত
+    heard: [শাদ, সাদ]
+    guards: {next_in: [মাস, বছর, দিন, সপ্তাহ, সপ্তা]}
+    ambiguous: false
+    seen: 4
+    source: {derived_from: runs/asr/dev-scripts-groq (Gemini TTS -> Groq Whisper on the DEVELOPMENT scripts set), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: number_five
+    means: পাঁচ
+    heard: [পাঁছ, পাছ]
+    guards: {next_in: [মাস, বছর, দিন, সপ্তাহ, সপ্তা, বার, দিন ধরে]}
+    ambiguous: false
+    seen: 3
+    source: {derived_from: runs/asr/dev-scripts-groq (Gemini TTS -> Groq Whisper on the DEVELOPMENT scripts set), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: chokh
+    means: চোখ
+    heard: [চোক, চোগ]
+    guards: {}
+    ambiguous: false
+    seen: 20
+    source: {derived_from: runs/asr/dev-scripts-groq (Gemini TTS -> Groq Whisper on the DEVELOPMENT scripts set), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: nak
+    means: নাক
+    heard: [নাগ]
+    guards: {}
+    ambiguous: false
+    seen: 3
+    source: {derived_from: runs/asr/dev-scripts-groq (Gemini TTS -> Groq Whisper on the DEVELOPMENT scripts set), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: bomi
+    means: বমি
+    heard: [বোমি, বুমি]
+    guards: {}
+    ambiguous: false
+    seen: 4
+    source: {derived_from: runs/asr/dev-scripts-groq (Gemini TTS -> Groq Whisper on the DEVELOPMENT scripts set), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: bomiting
+    means: বমি
+    heard: [বমিটিং, ভমিটিং, ভমেটিং, বামেতিং, বামেটিং]
+    guards: {}
+    ambiguous: false   # "vomiting" said in English, written in Bangla script
+    seen: 8
+    source: {derived_from: runs/asr/dev-scripts-groq (Gemini TTS -> Groq Whisper on the DEVELOPMENT scripts set), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: byatha
+    means: ব্যথা
+    heard: [বেথা, বাথা, ভয়থা, বেতা, পেইন, পেন]
+    guards: {not_prev: [কলম]}   # পেন = pen
+    ambiguous: false
+    seen: 12
+    source: {derived_from: runs/asr/dev-scripts-groq (Gemini TTS -> Groq Whisper on the DEVELOPMENT scripts set), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: koshto
+    means: কষ্ট
+    heard: [কস্টো, কষ্টো, কোস্টো]
+    guards: {}
+    ambiguous: false
+    seen: 4
+    source: {derived_from: runs/asr/dev-scripts-groq (Gemini TTS -> Groq Whisper on the DEVELOPMENT scripts set), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: rokto
+    means: রক্ত
+    heard: [রক্তু, রক্তো]
+    guards: {}
+    ambiguous: false
+    seen: 6
+    source: {derived_from: runs/asr/dev-scripts-groq (Gemini TTS -> Groq Whisper on the DEVELOPMENT scripts set), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: thanda
+    means: ঠান্ডা
+    heard: [থান্ডা, থানডা, ঠানডা, টান্ডা]
+    guards: {}
+    ambiguous: false
+    seen: 5
+    source: {derived_from: runs/asr/dev-scripts-groq (Gemini TTS -> Groq Whisper on the DEVELOPMENT scripts set), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: tika
+    means: টিকা
+    heard: [তিকা]
+    guards: {}
+    ambiguous: false
+    seen: 3
+    source: {derived_from: runs/asr/dev-scripts-groq (Gemini TTS -> Groq Whisper on the DEVELOPMENT scripts set), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: dhuke
+    means: ঢুকে
+    heard: [ধুকে, ডুকে]
+    guards: {}
+    ambiguous: false
+    seen: 2
+    source: {derived_from: runs/asr/dev-scripts-groq (Gemini TTS -> Groq Whisper on the DEVELOPMENT scripts set), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: bhetore
+    means: ভেতরে
+    heard: [ভেতোরে, বেতোরে, হেতোরে, বিতরে]
+    guards: {}
+    ambiguous: false
+    seen: 7
+    source: {derived_from: runs/asr/dev-scripts-groq (Gemini TTS -> Groq Whisper on the DEVELOPMENT scripts set), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: sordi
+    means: সর্দি
+    heard: [সোরদি, শোরদি, সরদি, শোডদি]
+    guards: {}
+    ambiguous: false
+    seen: 3
+    source: {derived_from: runs/asr/dev-scripts-groq (Gemini TTS -> Groq Whisper on the DEVELOPMENT scripts set), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: prosrab
+    means: প্রস্রাব
+    heard: [প্রস্রা, প্রসাব, পেসাব]
+    guards: {}
+    ambiguous: false
+    seen: 8
+    source: {derived_from: runs/asr/dev-scripts-groq (Gemini TTS -> Groq Whisper on the DEVELOPMENT scripts set), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: lalche
+    means: লালচে
+    heard: [লালছে, লাল্চে, লাল্সে]
+    guards: {}
+    ambiguous: false
+    seen: 8
+    source: {derived_from: runs/asr/dev-scripts-groq (Gemini TTS -> Groq Whisper on the DEVELOPMENT scripts set), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: kono
+    means: কোনো
+    heard: [কনো]
+    guards: {}
+    ambiguous: false
+    seen: 4
+    source: {derived_from: runs/asr/dev-scripts-groq (Gemini TTS -> Groq Whisper on the DEVELOPMENT scripts set), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: kichu
+    means: কিছু
+    heard: [কিছো]
+    guards: {}
+    ambiguous: false
+    seen: 5
+    source: {derived_from: runs/asr/dev-scripts-groq (Gemini TTS -> Groq Whisper on the DEVELOPMENT scripts set), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: kichui
+    means: কিছুই
+    heard: [কিছোই, কিছে]
+    guards: {}
+    ambiguous: false
+    seen: 2
+    source: {derived_from: runs/asr/dev-scripts-groq (Gemini TTS -> Groq Whisper on the DEVELOPMENT scripts set), author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+grammar:
+  - id: negators
+    # Words that negate the statement they follow (Bangla is verb-final), plus English words
+    # that negate the word after them.
+    value:
+      after: [না, নাই, নেই, নি, নয়, নয়, নহে, নো, না।, নাইক্যা, নাইক্কা, নাইকা, নাইগো, নায়, নাই রে, na, nai, nei, nah, "no", not]
+      before: ["no", not, never, without, kono, ছাড়া]
+      # A word ending like this is a negated past verb: ওঠেনি, দেখিনি, হয়নি, পায়নি.
+      # (Not -ানি / -ুনি: পানি, খিঁচুনি.)
+      verb_suffix: "(?:ে|ি|য়|য়|ই|ও)নি$"
+      verb_suffix_exceptions: [পানি, খিঁচুনি, খিচুনি, কাঁপুনি, চিনি, রানি, শুনি, জানি, আনি, ছানি, কাহিনি]
+      max_after: 3
+      # A negation after one of these collective words also denies the bare cues listed just
+      # before it: কাশি সর্দি কিছুই নাই denies both.
+      collective: [কিছুই, কিছু, কোনোটাই, কোনটাই, কোনোটা, একটাও, kichui, kichu, any, none, neither]
+      # The negation window after a cue stops at these: in "পানি খাচ্ছে কোনো সমস্যা নেই" the
+      # নেই negates সমস্যা, not খাচ্ছে.
+      scope_breaks: [কোনো, কোন, kono, any]
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: hedges
+    # Phrases that make a statement uncertain without negating it. Their own না does not negate.
+    value: [মনে হয়, মনে হচ্ছে, জানি না, বুঝতেছি না, বুঝতে পারছি না, বুঝি না, ঠিক জানি না, হয়তো, হয়ত,
+            কী যেন, কেমন জানি, মনে নেই, খেয়াল করিনি, maybe, not sure, i think, dont know, don't know,
+            mone hoy, jani na]
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: answers
+    # A caregiver clause made only of these words answers the health worker's last question.
+    value:
+      affirm: [হ্যাঁ, হা, হাঁ, হে, হেঁ, হেন, হেয়, হো, জি, জী, জ্বি, আছে, হয়েছে, হয়, হ্যাঁ জি, অবশ্যই, "yes", yeah, ha, hae, ji, jee, ache]
+      deny: [না, নাই, নেই, নাহ, একদম না, না না, জি না, "no", nope, na, nai, nei]
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: clause_breaks
+    # Conjunctions that start a new clause even without punctuation (speech recognition rarely
+    # writes the danda).
+    value: [কিন্তু, তবে, এবং, আর, আবার, সাথে, তাছাড়া, but, and, also]
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: suffixes
+    # Inflections allowed after a cue word (case endings, emphatic ও/ই, classifiers).
+    value: [ও, ই, র, এর, ের, য়, য়ে, য়ের, য়, য়ে, য়ের, ে, তে, েও, টা, টি, টাও, টাই, গুলো, গুলা, কে, দের,
+            চে, s, es, ing, ed, y]
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: spelling_folds
+    # Speech recognition and casual spelling confuse these; both sides of every match are folded
+    # the same way. Pairs: from -> to. Removing ্ব after a consonant handles জ্বর / জর.
+    value: {"ী": "ি", "ূ": "ু", "ণ": "ন", "ষ": "স", "শ": "স", "য": "জ", "ড়": "র", "ঢ়": "র",
+            "ৎ": "ত", "ং": "ঙ", "ঁ": "", "্ব": "", "ৈ": "ই", "ৌ": "উ", "ঞ": "ন", "‍": "", "‌": "", "঵": "ব"}  # ঵: Whisper output (2026-10-04)
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+parameters:
+  # Engineering defaults for the lexical evidence model and its fusion with a model reader.
+  # To be refit on train/calibration data (python -m triage bench --fit), never on test.
+  - id: lexical_confidence
+    # Fitted 2026-10-04 on DEVELOPMENT data only: empirical accuracy of each evidence kind on
+    # synth-dev (600 calls, clean and simulated ASR noise; runs/bench/dev-lexical-synth) and on real
+    # Whisper transcripts of the scripts (runs/bench/dev-repair-scripts), rounded down. Previous
+    # engineer defaults: direct 0.9, hedged 0.72, linked_answer 0.82, no_evidence_nd 0.92.
+    # asr_variant: 55/55 correct on the scripts round trip, kept at 0.9 because the rewrite is
+    # ambiguous by design and the sample is small. Refit on calibration data when it exists.
+    value: {direct: 0.92, hedged: 0.88, linked_answer: 0.95, no_evidence_nd: 0.96, asr_variant: 0.9}
+    source: {fitted_on: [synth-dev, scripts asr round trip], method: per-kind accuracy, author: engineer, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+  - id: fusion_weight_model
+    # Weight of the model's distribution in the geometric pool with the lexical one (0 = lexicon
+    # only, 1 = model only). Laya multilingual is near chance zero-shot, so it starts low.
+    value: {laya: 0.35, laya-ft: 0.4, jev: 0.65, default: 0.5}  # laya-ft: fitted on synth-dev for laya-tiny-bn-v1 (bench --fit)
+    source: {author: engineer default, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW

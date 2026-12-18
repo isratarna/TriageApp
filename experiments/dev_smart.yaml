@@ -1,0 +1,19 @@
+# Smart readers (Bangla language layer + model) vs plain readers, dev split only.
+#   python -m triage run experiments/dev_smart.yaml
+# configs/bangla.yaml is an engineer draft (PENDING review): the final run refuses these readers
+# until it is APPROVED. Fusion weights come from bangla.yaml; refit them with
+#   python -m triage bench --set scripts --readers lexical laya jev --fit   (never on test data)
+name: dev_smart
+mode: dev
+splits: [dev]
+window: 6
+reference: laya-smart
+systems:
+  - {name: lexical, kind: pipeline, reader: lexical}                              # language layer alone
+  - {name: laya, kind: pipeline, reader: laya}
+  - {name: laya-smart, kind: pipeline, reader: laya-smart}
+  - {name: laya-smart-no-rotation, kind: pipeline, reader: laya-smart, rotate: false}
+  - {name: laya-smart-no-gate, kind: pipeline, reader: laya-smart, gate: false}
+  - {name: laya-smart-model-only, kind: pipeline, reader: laya-smart, weight: 1.0}
+  - {name: jev, kind: pipeline, reader: jev, backend: {via: openrouter}}
+  - {name: jev-smart, kind: pipeline, reader: jev-smart, backend: {via: openrouter}}

@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Fever–rash triage · live test</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/app.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+
+  <header class="top">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <div class="brand-title" data-i18n="brand">Fever–rash triage</div>
+        <div class="brand-sub" data-i18n="brand_sub">Bangla speech · live reading test</div>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button class="tab" role="tab" id="tab-live" aria-selected="true" aria-controls="view-live" data-i18n="tab_live">Live test</button>
+      <button class="tab" role="tab" id="tab-about" aria-selected="false" aria-controls="view-about" tabindex="-1" data-i18n="tab_about">About</button>
+    </nav>
+    <div class="top-actions">
+      <div class="chips" id="chips" aria-live="polite"></div>
+      <button class="btn ghost icon-text" type="button" id="ui-lang" aria-label="Switch interface language">বাংলা</button>
+      <button class="btn ghost icon-text" type="button" id="open-settings" aria-haspopup="dialog">
+        <span class="gear" aria-hidden="true"></span><span data-i18n="settings">Settings</span>
+      </button>
+    </div>
+  </header>
+
+  <p class="banner" data-i18n-html="banner">Research demo. Decision support only. <strong>Never use with real patients or real patient information.</strong></p>
+
+  <main id="main">
+    <!-- ============================================================ LIVE TEST -->
+    <section id="view-live" role="tabpanel" aria-labelledby="tab-live">
+      <noscript><p class="notice error">This page needs JavaScript.</p></noscript>
+      <div class="layout">
+        <div class="col-main">
+
+          <!-- First run: three starter tasks -->
+          <section class="card guide" id="guide" aria-labelledby="h-guide">
+            <div class="card-head">
+              <h2 id="h-guide" data-i18n="guide_title">New here? Three short tasks</h2>
+              <button class="btn ghost small" type="button" id="guide-hide" aria-expanded="true" data-i18n="hide">Hide</button>
+            </div>
+            <ol class="guide-tasks" id="guide-tasks">
+              <li id="task-1"><button class="btn" type="button" id="guide-1" data-i18n="task_1">Play a script</button>
+                <span class="hint small" data-i18n="task_1_hint">The computer plays a short call. Watch the findings appear on the right.</span></li>
+              <li id="task-2"><button class="btn" type="button" id="guide-2" data-i18n="task_2">Open a clip</button>
+                <span class="hint small" data-i18n="task_2_hint">Any short Bangla recording with no patient information, for example yourself reading a script.</span></li>
+              <li id="task-3"><button class="btn" type="button" id="guide-3" data-i18n="task_3">Compare two readers</button>
+                <span class="hint small" data-i18n="task_3_hint">Reads the same call with another reader and lists the findings they disagree on.</span></li>
+            </ol>
+          </section>
+
+          <!-- 1. Start -->
+          <section class="card start" id="start-card" aria-labelledby="h-start">
+            <div class="card-head">
+              <h2 id="h-start" data-i18n="start_title">Start a test call</h2>
+              <button class="btn ghost small" type="button" id="start-collapse" aria-expanded="true" data-i18n="hide">Hide</button>
+            </div>
+            <ol class="steps" id="start-steps">
+              <li class="step" id="step-attest">
+                <span class="step-n" aria-hidden="true">1</span>
+                <label class="attest">
+                  <input type="checkbox" id="attest">
+                  <span><strong data-i18n="attest_title">This session contains no real patient information.</strong>
+                    <span class="hint" data-i18n="attest_hint">Required before listening. Speech text goes to the selected reader and is cached on this computer.</span></span>
+                </label>
+              </li>
+              <li class="step">
+                <span class="step-n" aria-hidden="true">2</span>
+                <div class="step-body">
+                  <span class="step-title" data-i18n="step_reader">Choose who reads the call</span>
+                  <div class="reader-cards" id="reader-cards" role="radiogroup" aria-label="Reader"></div>
+                </div>
+              </li>
+              <li class="step">
+                <span class="step-n" aria-hidden="true">3</span>
+                <div class="step-body">
+                  <span class="step-title" data-i18n="step_mode">Pick a script, or just talk</span>
+                  <div class="row wrap">
+                    <label class="field grow"><span class="sr-only" data-i18n="script">Script</span>
+                      <select id="script-select"></select></label>
+                  </div>
+                  <p class="hint" id="script-meta"></p>
+                  <div class="row wrap">
+                    <button class="btn primary" id="script-start" type="button" data-i18n="start_script">Start script</button>
+                    <button class="btn" id="script-simulate" type="button" aria-pressed="false" data-i18n="simulate">Simulate (no mic)</button>
+                    <button class="btn" id="script-voice" type="button" aria-pressed="false" data-i18n="voice_sim">Voice round-trip</button>
+                  </div>
+                  <div class="row wrap">
+                    <button class="btn" id="open-call" type="button" aria-haspopup="dialog" data-i18n="open_call">Open a call</button>
+                  </div>
+                  <p class="hint small" data-i18n="free_talk_hint">Or press the microphone below and speak freely in Bangla.</p>
+                </div>
+              </li>
+            </ol>
+          </section>
+
+          <!-- 2. Call -->
+          <section class="card call" id="panel-call" aria-labelledby="h-call">
+            <div class="card-head">
+              <h2 id="h-call" data-i18n="call">Call</h2>
+              <div class="row">
+                <span class="asr-score" id="asr-score" hidden></span>
+                <span class="clock" id="clock" aria-label="Call time">00:00</span>
+              </div>
+            </div>
+
+            <div class="notice" id="call-help">
+              <strong data-i18n="call_help_title">This is a practice call. You say both parts yourself.</strong>
+              <ol>
+                <li data-i18n="call_help_1">Choose whose words come next: the health worker asks, the caregiver answers.</li>
+                <li data-i18n="call_help_2">Press the microphone and speak, or type in the box and press Add.</li>
+                <li data-i18n="call_help_3">Before the other person's words, change the choice. Then look at the results.</li>
+              </ol>
+              <p class="hint small" data-i18n="call_help_file">Have a recording? Use "Open a call" above; nobody needs to speak.</p>
+            </div>
+
+            <div class="read-now" id="read-now" hidden>
+              <div class="read-now-top">
+                <div class="read-now-label" id="read-now-label">Read now</div>
+                <div class="row">
+                  <button class="btn ghost small" id="read-now-speak" type="button" data-i18n="listen">🔊 Listen</button>
+                  <button class="btn small" id="script-next" type="button" disabled><span data-i18n="next_line">Next line</span> <kbd>N</kbd></button>
+                </div>
+              </div>
+              <p class="read-now-text" id="read-now-text" lang="bn"></p>
+              <div class="meter" aria-hidden="true"><span id="read-now-meter"></span></div>
+              <div class="hint small" id="read-now-cov"></div>
+            </div>
+
+            <div class="mic-row">
+              <button class="mic" id="mic" type="button" aria-pressed="false" aria-describedby="mic-state">
+                <span class="mic-icon" aria-hidden="true"></span>
+                <span class="mic-label" id="mic-label">Start listening</span>
+              </button>
+              <div class="mic-side">
+                <div class="mic-state" id="mic-state" role="status" aria-live="polite">Microphone off</div>
+                <div class="level" aria-hidden="true"><span id="level-bar"></span></div>
+                <span class="field-label" id="who-label" data-i18n="who_speaks">Whose words come next?</span>
+                <div class="seg" role="group" aria-labelledby="who-label">
+                  <button type="button" class="seg-btn" id="spk-cg" aria-pressed="true"><span data-i18n="caregiver">Caregiver</span> <kbd>C</kbd></button>
+                  <button type="button" class="seg-btn" id="spk-hw" aria-pressed="false"><span data-i18n="health_worker">Health worker</span> <kbd>H</kbd></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="recording" id="recording" hidden>
+              <div class="row wrap between">
+                <strong id="recording-name"></strong>
+                <button class="btn ghost small" type="button" id="recording-delete" data-i18n="delete_recording">Delete this recording</button>
+              </div>
+              <audio id="player" controls preload="metadata"></audio>
+              <p class="hint small" id="recording-state" role="status" aria-live="polite"></p>
+            </div>
+
+            <ol class="transcript" id="transcript" aria-label="Call transcript" aria-live="off"></ol>
+            <div class="empty-state" id="transcript-empty">
+              <p data-i18n="empty_transcript">Nothing said yet.</p>
+              <p class="hint" data-i18n="empty_transcript_hint">Tick the box above, then start a script or press the microphone. You can also type below.</p>
+            </div>
+
+            <form class="type-form" id="type-form" autocomplete="off">
+              <label class="sr-only" for="type-text" data-i18n="type_label">Type an utterance</label>
+              <input id="type-text" type="text" maxlength="2000" placeholder="Type what the caregiver says…" lang="bn">
+              <button class="btn" type="submit" id="type-add" data-i18n="add">Add</button>
+            </form>
+
+            <div class="row wrap between">
+              <p class="hint small keys"><span data-i18n="keys">Keys</span>: <kbd>Space</kbd> mic · <kbd>C</kbd>/<kbd>H</kbd> speaker · <kbd>N</kbd> next · <kbd>Esc</kbd> stop</p>
+              <div class="row">
+                <button class="btn ghost small" type="button" id="undo" data-i18n="undo">Undo</button>
+                <button class="btn ghost small" type="button" id="new-call" data-i18n="new_call">New call</button>
+                <button class="btn small" type="button" id="export" data-i18n="export">Export session</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3. Whole script -->
+          <details class="card script-card" id="panel-script">
+            <summary class="card-head"><h2 id="h-script" data-i18n="whole_script">Whole script</h2></summary>
+            <label class="check small-pad">
+              <input type="checkbox" id="read-hw">
+              <span data-i18n="read_hw">I will also read the health worker's lines aloud</span>
+            </label>
+            <ol class="script-lines" id="script-lines" aria-label="Script lines"></ol>
+            <p class="hint small" data-i18n="script_note">Scripts and their expected readings are engineer drafts awaiting native-speaker review. They say what each line states, not a clinical judgment.</p>
+          </details>
+        </div>
+
+        <!-- Results -->
+        <aside class="col-side">
+          <section class="card results" id="panel-scores" aria-labelledby="h-scores">
+            <div class="card-head">
+              <h2 id="h-scores" data-i18n="results">What the reader heard</h2>
+              <span class="scoring" id="scoring" hidden><span class="spinner" aria-hidden="true"></span> <span data-i18n="scoring">scoring…</span></span>
+            </div>
+            <div class="send-bar">
+              <button class="btn primary small" type="button" id="send-now" data-i18n="send_now">Send to reader</button>
+              <label class="check small"><input type="checkbox" id="auto-send" checked><span data-i18n="auto_send">Auto-send after each caregiver turn</span></label>
+              <button class="btn ghost small" type="button" id="cancel-request" hidden data-i18n="cancel_request">Cancel</button>
+              <div class="hint small send-status" id="send-status" role="status" aria-live="polite"></div>
+            </div>
+            <div class="notice error" id="score-error" role="alert" hidden></div>
+            <div id="decision"></div>
+            <div id="match"></div>
+            <ul class="findings" id="findings-heard" aria-label="Findings heard in the call"></ul>
+            <div class="empty-state" id="findings-empty">
+              <p data-i18n="empty_scores">Scores appear after the first caregiver utterance.</p>
+            </div>
+            <div class="numbers" id="numbers-box">
+              <h3 class="sub" data-i18n="numbers">Numbers</h3>
+              <dl class="quantities" id="quantities"></dl>
+            </div>
+            <details class="nd">
+              <summary id="nd-summary">Not asked yet</summary>
+              <ul class="nd-list" id="findings-nd"></ul>
+            </details>
+            <div class="metrics" id="metrics"></div>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============================================================ ABOUT -->
+    <section id="view-about" role="tabpanel" aria-labelledby="tab-about" hidden>
+      <article class="about">
+        <h1>Real-time typed-decision triage for fever-rash illness in Bangla</h1>
+        <p class="lead">A research prototype that supports a health worker on a Bangla phone call during Bangladesh's
+          2026 concurrent measles and dengue outbreaks. Measles needs airborne isolation; dengue needs
+          day-of-illness tracking and warning-sign monitoring. The system listens to the call and, after each
+          caregiver utterance, reads the clinical findings that were said. It is decision support only, never an
+          autonomous diagnosis.</p>
+
+        <h2>What it outputs after every caregiver utterance</h2>
+        <ol class="outputs">
+          <li><strong>ISOLATE</strong>: suspected measles needing airborne isolation (yes/no + probability)</li>
+          <li><strong>URGENCY</strong>: GO_NOW, FACILITY_24H or HOME_CARE_CALLBACK (+ probabilities)</li>
+          <li><strong>NEXT QUESTION</strong>: the not-yet-discussed finding most likely to change 1 or 2</li>
+          <li><strong>ESCALATE TO CLINICIAN</strong>: when reading uncertainty on a decision-critical finding persists</li>
+        </ol>
+
+        <h2>How the live test works</h2>
+        <ol class="flow" aria-label="Processing steps">
+          <li><span class="flow-k">Microphone</span><span>You read a script, or speak freely</span></li>
+          <li><span class="flow-k">Speech to text</span><span>The browser's Bangla speech recognition; each pause ends a clause</span></li>
+          <li><span class="flow-k">Bangla layer</span><span>Code finds where each finding is talked about, and whether it is affirmed, denied or hedged</span></li>
+          <li><span class="flow-k">Reader</span><span>Laya or Jev answers typed questions on the focused text: present, absent or not discussed</span></li>
+          <li><span class="flow-k">Numbers in code</span><span>Age, days of fever, doses and breath counts are parsed by code; the model only picks the phrase</span></li>
+          <li class="flow-locked"><span class="flow-k">Clinical rules</span><span>Approved by clinicians; they turn findings into ISOLATE, URGENCY, NEXT QUESTION and ESCALATE</span></li>
+        </ol>
+        <p id="about-status" class="notice"></p>
+
+        <h2>Research questions</h2>
+        <dl class="rq">
+          <dt>RQ1 · Calibration transfer</dt>
+          <dd>Are typed-decision models accurate and calibrated when reading findings from Bangla script, Banglish, code-mixed text and speech-recognition transcripts, and does recalibration fix them?</dd>
+          <dt>RQ2 · Pipeline safety</dt>
+          <dd>Does "the model reads findings, rules decide" under-triage less than an LLM deciding end to end, or a fixed checklist, at matched escalation rates?</dd>
+          <dt>RQ3 · Efficiency</dt>
+          <dd>Does value-of-information questioning with a calibrated stopping rule reach safe decisions sooner, with fewer questions than a fixed order, without more under-triage?</dd>
+        </dl>
+
+        <h2>Hard-coded safety rules</h2>
+        <ul class="plain">
+          <li>No rash never lowers the isolation probability and never excludes measles.</li>
+          <li>Any general danger sign, or dengue warning or shock sign, reported present means GO_NOW.</li>
+          <li>ISOLATE and URGENCY are independent: a child can have both measles and dengue.</li>
+          <li>The model never outputs a diagnosis, a disposition or a computed number; only code does.</li>
+        </ul>
+
+        <h2>Readers</h2>
+        <div id="about-readers"></div>
+
+        <h2>Privacy and limits of this demo</h2>
+        <ul class="plain">
+          <li>Chrome and Edge send microphone audio to the browser vendor's speech service unless on-device recognition is on.</li>
+          <li>An opened recording is kept in <code>runs/live-uploads</code> on this computer until you delete it. The offline speech engine transcribes it here; a hosted engine (Groq, Google) receives its audio, and the dialog says so before you choose.</li>
+          <li>Spoken lines (text to speech) use the voices installed in this browser; nothing is sent anywhere by this page for that.</li>
+          <li>Transcribed text goes to the selected reader (Jev is a hosted API, through OpenRouter) and is cached in <code>cache/</code> and <code>logs/</code> on this computer, for reproducibility. The lexical reader, Laya and the fine-tuned models run locally.</li>
+          <li>The scripts and their expected readings are engineer drafts, not clinician-labeled data. A good match here is a smoke test, not a study result.</li>
+          <li>Study documents: <code>docs/study_spec.md</code>, <code>docs/preregistration.md</code>, <code>docs/metrics.md</code>, <code>docs/model_cards.md</code>, <code>docs/limitations_and_ethics.md</code>, <code>docs/thesis_guide.md</code>.</li>
+        </ul>
+      </article>
+    </section>
+  </main>
+
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <form method="dialog" class="dialog-form">
+      <div class="dialog-head">
+        <h2 id="settings-title" data-i18n="settings">Settings</h2>
+        <button class="btn ghost small" value="close" type="submit" id="settings-close" data-i18n="close">Close</button>
+      </div>
+
+      <h3 class="sub" data-i18n="set_reading">Reading</h3>
+      <div class="settings-grid">
+        <label class="field"><span class="field-label" data-i18n="reader">Reader</span><select id="reader"></select></label>
+        <label class="field"><span class="field-label" data-i18n="window">What the reader sees</span>
+          <select id="window">
+            <option value="">Whole call</option>
+            <option value="6">Last 6 turns (study setting)</option>
+          </select></label>
+      </div>
+
+      <h3 class="sub" data-i18n="set_stt">Speech to text</h3>
+      <div class="settings-grid">
+        <label class="field"><span class="field-label" data-i18n="stt_engine">Speech engine</span>
+          <select id="stt-engine">
+            <option value="browser">Browser (Chrome/Edge speech service)</option>
+            <option value="local-conformer">Offline Bangla Conformer (this computer)</option>
+            <option value="gemini-transcribe">Gemini 3.5 Transcribe</option>
+            <option value="groq-whisper-v3">Groq Whisper large-v3</option>
+            <option value="groq-whisper-v3-turbo">Groq Whisper large-v3 turbo</option>
+          </select></label>
+        <label class="field"><span class="field-label" data-i18n="stt_compare">Also transcribe with (comparison)</span>
+          <select id="stt-compare">
+            <option value="">None</option>
+            <option value="local-conformer">Offline Bangla Conformer (this computer)</option>
+            <option value="gemini-transcribe">Gemini 3.5 Transcribe</option>
+            <option value="groq-whisper-v3">Groq Whisper large-v3</option>
+            <option value="groq-whisper-v3-turbo">Groq Whisper large-v3 turbo</option>
+          </select></label>
+        <div class="field">
+          <label class="check"><input type="checkbox" id="stt-bias" checked><span data-i18n="stt_bias">Domain word hints</span></label>
+          <label class="field"><span class="field-label"><span data-i18n="stt_pause">Pause that ends an utterance</span> <output id="stt-pause-out">700 ms</output></span>
+            <input type="range" id="stt-pause" min="400" max="1600" step="100" value="700"></label>
+        </div>
+      </div>
+      <p class="hint small" id="stt-engine-state"></p>
+      <div class="settings-grid">
+        <label class="field"><span class="field-label" data-i18n="speech_lang">Speech language</span>
+          <select id="lang">
+            <option value="bn-BD">Bangla (Bangladesh) · bn-BD</option>
+            <option value="bn-IN">Bangla (India) · bn-IN</option>
+          </select></label>
+        <div class="field">
+          <label class="check"><input type="checkbox" id="on-device"><span data-i18n="on_device">Recognize speech on this device</span></label>
+          <div class="hint small" id="on-device-state"></div>
+          <button class="btn small" type="button" id="on-device-install" hidden>Download Bangla speech pack</button>
+        </div>
+        <div class="field">
+          <label class="check"><input type="checkbox" id="auto-punct" checked><span data-i18n="auto_punct">End each pause with “।” (helps the Bangla layer split clauses)</span></label>
+        </div>
+      </div>
+      <p class="hint small" id="stt-privacy"></p>
+
+      <h3 class="sub" data-i18n="set_tts">Text to speech</h3>
+      <div class="settings-grid">
+        <label class="field"><span class="field-label" data-i18n="voice">Voice</span><select id="tts-voice"></select></label>
+        <label class="field"><span class="field-label"><span data-i18n="rate">Speed</span> <output id="tts-rate-out">1.0</output></span>
+          <input type="range" id="tts-rate" min="0.6" max="1.4" step="0.1" value="1"></label>
+        <div class="field">
+          <label class="check"><input type="checkbox" id="tts-hw"><span data-i18n="tts_hw">Speak the health worker's script lines aloud</span></label>
+          <label class="check"><input type="checkbox" id="tts-pause" checked><span data-i18n="tts_pause">Pause the microphone while the computer speaks</span></label>
+        </div>
+      </div>
+      <p class="hint small" id="tts-state"></p>
+
+      <h3 class="sub" data-i18n="set_rules">Clinical rules and findings</h3>
+      <p class="hint small">Each rule shows its guideline source. All other values are still engineer placeholders. Nothing here was reviewed by a clinician. Saving checks the
+        file first and applies it from the next scoring.</p>
+      <label class="field"><span class="field-label">File</span>
+        <select id="rules-file">
+          <option value="rules">configs/rules.yaml (rules, loss matrix, thresholds)</option>
+          <option value="findings">configs/findings.yaml (findings, safety classes)</option>
+        </select></label>
+      <label class="field"><span class="sr-only">YAML</span>
+        <textarea id="rules-text" class="code" rows="18" spellcheck="false" autocomplete="off"></textarea></label>
+      <div class="row wrap">
+        <button class="btn primary small" type="button" id="rules-save">Save rules</button>
+        <button class="btn ghost small" type="button" id="rules-reload">Reload from file</button>
+        <span class="hint small" id="rules-state" role="status" aria-live="polite"></span>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="open-dialog" aria-labelledby="open-title">
+    <div class="dialog-form">
+      <div class="dialog-head">
+        <h2 id="open-title" data-i18n="open_call">Open a call</h2>
+        <button class="btn ghost small" type="button" id="open-close" data-i18n="close">Close</button>
+      </div>
+      <label class="attest"><input type="checkbox" id="open-attest">
+        <span><strong data-i18n="open_attest">What I open here contains no real patient information.</strong></span></label>
+      <h3 class="sub" data-i18n="open_file">From a file</h3>
+      <label class="field"><span class="field-label" data-i18n="open_engine">Speech engine for recordings</span>
+        <select id="open-engine">
+          <option value="local-conformer">Offline Bangla Conformer (this computer)</option>
+          <option value="gemini-transcribe">Gemini 3.5 Transcribe</option>
+          <option value="groq-whisper-v3">Groq Whisper large-v3</option>
+          <option value="groq-whisper-v3-turbo">Groq Whisper large-v3 turbo</option>
+        </select></label>
+      <p class="notice" id="open-privacy" role="status"></p>
+      <label class="drop" id="open-drop"><span data-i18n="drop_audio">Drop a file here, or choose one: a recording (wav, mp3, m4a, ogg), a transcript (txt, json) or an exported session (json)</span>
+        <input type="file" id="open-file" accept=".wav,.mp3,.m4a,.ogg,.txt,.json,audio/*"></label>
+      <p class="hint small" data-i18n="upload_hint">The recording is kept in runs/live-uploads on this computer until you delete it.</p>
+      <div class="row end"><button class="btn ghost small" type="button" id="uploads-delete" data-i18n="delete_all">Delete all uploaded recordings</button></div>
+      <h3 class="sub" data-i18n="open_paste">Or paste a transcript</h3>
+      <label class="field"><span class="hint small" data-i18n="paste_hint">One turn per line, starting with HW: or CG:. Or put &gt;&gt; at each change of speaker. JSON works too.</span>
+        <textarea id="open-text" rows="5" lang="bn" spellcheck="false"></textarea></label>
+      <div class="row wrap between">
+        <label class="field"><span class="field-label" data-i18n="first_speaker">With &gt;&gt;, who speaks first</span>
+          <select id="open-first">
+            <option value="HW" data-i18n="health_worker">Health worker</option>
+            <option value="CG" data-i18n="caregiver">Caregiver</option>
+          </select></label>
+        <button class="btn primary" type="button" id="open-paste" data-i18n="read_transcript">Read this transcript</button>
+      </div>
+      <p class="notice error" id="open-error" role="alert" hidden></p>
+    </div>
+  </dialog>
+
+  <dialog id="edit-dialog" aria-labelledby="edit-title">
+    <form method="dialog" class="dialog-form">
+      <h2 id="edit-title" data-i18n="edit_title">Correct the transcript</h2>
+      <p class="hint small" data-i18n="edit_hint">Fix what speech recognition got wrong; the call is scored again.</p>
+      <label class="field"><span class="field-label" id="edit-speaker">Turn</span>
+        <textarea id="edit-text" rows="4" maxlength="2000" lang="bn"></textarea></label>
+      <label class="field"><span class="field-label" data-i18n="speaker">Speaker</span>
+        <select id="edit-who">
+          <option value="CG" data-i18n="caregiver">Caregiver</option>
+          <option value="HW" data-i18n="health_worker">Health worker</option>
+        </select></label>
+      <div id="edit-alts" class="alts"></div>
+      <div class="row end">
+        <button class="btn ghost" value="delete" id="edit-delete" type="submit" data-i18n="delete_turn">Delete turn</button>
+        <button class="btn ghost" value="cancel" type="submit" id="edit-cancel" data-i18n="cancel">Cancel</button>
+        <button class="btn primary" value="save" type="submit" id="edit-save" data-i18n="save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

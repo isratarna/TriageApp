@@ -1,0 +1,332 @@
+# Scripts for live testing (python -m triage live). The operator reads the caregiver (CG) lines
+# aloud; health-worker (HW) lines are inserted as text unless the operator chooses to read them.
+#
+# `expect` lists what that line SAYS, per finding: present / absent, or a number in the finding's
+# unit (age in months). These are the words of the script, not clinical judgments or gold
+# labels, and they encode no triage rule. The live page compares the reader's output with the
+# expectation accumulated so far (latest statement wins; unlisted findings: not_discussed).
+# Drafted by the engineer (not a native speaker): native-speaker review needed before relying
+# on them.
+version: 0.2.0
+scripts:
+  - id: measles-clear
+    title: Fever, rash and red eyes (clear Bangla)
+    variant: bangla
+    tags: []
+    lines:
+      - {speaker: HW, text: "আসসালামু আলাইকুম, আমি স্বাস্থ্যকর্মী বলছি। বাচ্চার কী সমস্যা?"}
+      - speaker: CG
+        text: "আমার মেয়ের চার দিন ধরে জ্বর। আজকে সকাল থেকে মুখে আর গায়ে লাল লাল দানা উঠেছে।"
+        expect: {fever: present, fever_days: 4, rash: present}
+      - {speaker: HW, text: "চোখ বা নাকের কোনো সমস্যা আছে?"}
+      - speaker: CG
+        text: "হ্যাঁ, চোখ দুটো লাল হয়ে আছে, আর নাক দিয়ে পানি পড়ছে। কাশিও আছে।"
+        expect: {red_eyes: present, runny_nose: present, cough: present}
+      - {speaker: HW, text: "বাচ্চার বয়স কত?"}
+      - speaker: CG
+        text: "দুই বছর।"
+        expect: {age: 24}
+      - {speaker: HW, text: "শ্বাস নিতে কষ্ট হচ্ছে? পানি খেতে পারছে?"}
+      - speaker: CG
+        text: "না, শ্বাসের কোনো কষ্ট নেই। খাওয়া একটু কম, তবে পানি খাচ্ছে।"
+        expect: {breathing_difficulty: absent, unable_to_drink_or_breastfeed: absent}
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: dengue-warning
+    title: Fever with abdominal pain, vomiting and gum bleeding
+    variant: bangla
+    tags: []
+    lines:
+      - {speaker: HW, text: "আসসালামু আলাইকুম। বাচ্চার কী হয়েছে?"}
+      - speaker: CG
+        text: "ছেলের তিন দিন ধরে খুব জ্বর, সাথে পেটে ব্যথা।"
+        expect: {fever: present, fever_days: 3, abdominal_pain: present}
+      - {speaker: HW, text: "বমি হচ্ছে?"}
+      - speaker: CG
+        text: "হ্যাঁ, আজকে সারাদিন বারবার বমি করছে, কিছুই পেটে থাকছে না।"
+        expect: {persistent_vomiting: present, vomits_everything: present}
+      - {speaker: HW, text: "কোথাও থেকে রক্ত পড়তে দেখেছেন?"}
+      - speaker: CG
+        text: "আজ সকালে দাঁত ব্রাশ করার সময় মাড়ি দিয়ে একটু রক্ত পড়েছে।"
+        expect: {bleeding: present}
+      - {speaker: HW, text: "গায়ে কোনো দানা বা র‍্যাশ উঠেছে? বয়স কত?"}
+      - speaker: CG
+        text: "না, গায়ে কিছু ওঠেনি। ওর বয়স সাত বছর।"
+        expect: {rash: absent, age: 84}
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: before-rash
+    title: Cough, cold and red eyes, no rash yet, measles contact
+    variant: bangla
+    tags: [measles_without_rash]
+    lines:
+      - {speaker: HW, text: "বাচ্চার কী সমস্যা?"}
+      - speaker: CG
+        text: "দুই দিন ধরে জ্বর, সর্দি আর কাশি।"
+        expect: {fever: present, fever_days: 2, runny_nose: present, cough: present}
+      - {speaker: HW, text: "চোখ লাল হয়েছে? গায়ে কোনো দানা?"}
+      - speaker: CG
+        text: "চোখ একটু লাল লাল লাগছে। গায়ে এখনো কোনো দানা দেখিনি।"
+        expect: {red_eyes: present, rash: absent}
+      - {speaker: HW, text: "আশেপাশে কারো হাম হয়েছে?"}
+      - speaker: CG
+        text: "হ্যাঁ, পাশের বাসার বাচ্চার গত সপ্তাহে হাম হয়েছিল।"
+        expect: {measles_contact: present}
+      - {speaker: HW, text: "হামের টিকা দেওয়া আছে?"}
+      - speaker: CG
+        text: "হামের টিকা একবার দিয়েছিলাম।"
+        expect: {mr_vaccine_doses: 1}
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: danger-signs
+    title: Convulsion, very drowsy, cannot breastfeed
+    variant: bangla
+    tags: []
+    lines:
+      - {speaker: HW, text: "বাচ্চার কী হয়েছে?"}
+      - speaker: CG
+        text: "কাল রাত থেকে জ্বর, আর একটু আগে খিঁচুনি হয়েছে। হাত-পা শক্ত হয়ে কাঁপছিল।"
+        expect: {fever: present, convulsions: present}
+      - {speaker: HW, text: "এখন কেমন আছে? খেতে পারছে?"}
+      - speaker: CG
+        text: "খুব নেতিয়ে পড়েছে, ডাকলে ঠিকমতো সাড়া দিচ্ছে না। বুকের দুধও টানতে পারছে না।"
+        expect: {lethargic_or_unconscious: present, unable_to_drink_or_breastfeed: present}
+      - {speaker: HW, text: "বয়স কত?"}
+      - speaker: CG
+        text: "ছয় মাস।"
+        expect: {age: 6}
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: code-mixed
+    title: Code-mixed Bangla and English
+    variant: codemixed
+    tags: []
+    lines:
+      - {speaker: HW, text: "Hello, আমি community health worker বলছি। বাবুর কী problem?"}
+      - speaker: CG
+        text: "ওর fever তিন দিন ধরে, আর body-তে red red spots উঠেছে।"
+        expect: {fever: present, fever_days: 3, rash: present}
+      - {speaker: HW, text: "Cough বা runny nose আছে?"}
+      - speaker: CG
+        text: "Cough আছে, কিন্তু runny nose নাই।"
+        expect: {cough: present, runny_nose: absent}
+      - {speaker: HW, text: "Vomiting বা stomach pain?"}
+      - speaker: CG
+        text: "না, vomiting নাই, pain-ও নাই।"
+        expect: {persistent_vomiting: absent, vomits_everything: absent, abdominal_pain: absent}
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: vague
+    title: Vague descriptions, no medical words
+    variant: bangla
+    tags: [vague_wording]
+    lines:
+      - {speaker: HW, text: "বাচ্চার কী সমস্যা?"}
+      - speaker: CG
+        text: "কয়দিন ধরে গা টা গরম গরম লাগে, ঠিক বুঝতেছি না।"
+        expect: {fever: present}
+      - {speaker: HW, text: "গায়ে কিছু দেখছেন?"}
+      - speaker: CG
+        text: "গায়ে কী যেন উঠছে মনে হয়, ছোট ছোট কিছু।"
+        expect: {rash: present}
+      - {speaker: HW, text: "চোখের কী অবস্থা?"}
+      - speaker: CG
+        text: "চোখ কেমন জানি লালচে লালচে।"
+        expect: {red_eyes: present}
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: self-correction
+    title: Caregiver corrects an earlier answer
+    variant: bangla
+    tags: [contradiction]
+    lines:
+      - {speaker: HW, text: "কাশি আছে?"}
+      - speaker: CG
+        text: "না, কাশি নেই।"
+        expect: {cough: absent}
+      - {speaker: HW, text: "আচ্ছা। আর কিছু?"}
+      - speaker: CG
+        text: "একটু ভুল বললাম। গতকাল রাত থেকে একটু একটু কাশি হচ্ছে।"
+        expect: {cough: present}
+      - {speaker: HW, text: "শ্বাসের কোনো কষ্ট?"}
+      - speaker: CG
+        text: "হ্যাঁ, শ্বাস নেওয়ার সময় বুকের নিচটা ভেতরে ঢুকে যায়, খুব জোরে জোরে শ্বাস নেয়।"
+        expect: {breathing_difficulty: present, chest_indrawing: present, fast_breathing: present}
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: numbers-late
+    title: Numbers, and findings mentioned late
+    variant: bangla
+    tags: [late_disclosure]
+    lines:
+      - {speaker: HW, text: "বাচ্চার বয়স কত?"}
+      - speaker: CG
+        text: "দেড় বছর।"
+        expect: {age: 18}
+      - {speaker: HW, text: "জ্বর কত দিনের?"}
+      - speaker: CG
+        text: "পাঁচ দিন হয়ে গেল।"
+        expect: {fever: present, fever_days: 5}
+      - {speaker: HW, text: "আর কিছু বলবেন?"}
+      - speaker: CG
+        text: "ও হ্যাঁ, বলতে ভুলে গেছিলাম, কাল থেকে প্রস্রাব অনেক কম হচ্ছে আর হাত-পা ঠান্ডা।"
+        expect: {reduced_urine: present, cold_hands_feet: present}
+      - {speaker: HW, text: "হামের টিকা কয়টা দেওয়া হয়েছে?"}
+      - speaker: CG
+        text: "হামের টিকা দুইবার দেওয়া হয়েছে।"
+        expect: {mr_vaccine_doses: 2}
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  # ---- added 2026-10-04: next-question flow, speech-recognition spellings and traps, infants,
+  # ---- dengue shock signs, English in Bangla script. Engineer drafts, native-speaker review pending.
+  - id: danger-screen
+    title: Next question - danger signs asked together, then age and contact
+    variant: bangla
+    tags: [next_question, danger_screen]
+    lines:
+      - {speaker: HW, text: "আসসালামু আলাইকুম। বাচ্চার কী সমস্যা?"}
+      - speaker: CG
+        text: "তিন দিন ধরে জ্বর, আজ গায়ে লাল দানা উঠেছে।"
+        expect: {fever: present, fever_days: 3, rash: present}
+      - {speaker: HW, text: "কয়েকটা জরুরি লক্ষণ জিজ্ঞেস করি। খিঁচুনি হয়েছে? বাচ্চা কি নেতিয়ে পড়েছে? কিছু খেতে পারছে না? যা খায় সব বমি করে ফেলে? বুক ভেতরে ঢুকে যায়? কোথাও রক্ত পড়ছে? হাত পা ঠান্ডা?"}
+      - speaker: CG
+        text: "না, এগুলোর কোনোটাই হয়নি।"
+        expect: {convulsions: absent, lethargic_or_unconscious: absent, unable_to_drink_or_breastfeed: absent,
+                 vomits_everything: absent, chest_indrawing: absent, bleeding: absent, cold_hands_feet: absent}
+      - {speaker: HW, text: "বাচ্চার বয়স কত?"}
+      - speaker: CG
+        text: "ছয় মাস।"
+        expect: {age: 6}
+      - {speaker: HW, text: "আশেপাশে কারো হাম হয়েছে?"}
+      - speaker: CG
+        text: "জি, পাশের বাড়ির বাচ্চার হাম হয়েছিল।"
+        expect: {measles_contact: present}
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: asr-phonetic
+    title: Caregiver lines as speech recognition spells them (জোর, চোক, ছায় মাশ, হে)
+    variant: asr
+    tags: [asr_style]
+    lines:
+      - {speaker: HW, text: "বাচ্চার কী হয়েছে?"}
+      - speaker: CG
+        text: "আমার মের চার দিন ধরে জোর, আজকে গায় লাল লাল দানা উঠে ছে।"
+        expect: {fever: present, fever_days: 4, rash: present}
+      - {speaker: HW, text: "চোখ লাল হয়েছে?"}
+      - speaker: CG
+        text: "হে, চোক দুটো লাল।"
+        expect: {red_eyes: present}
+      - {speaker: HW, text: "বয়স কত?"}
+      - speaker: CG
+        text: "ছায় মাশ।"
+        expect: {age: 6}
+      - {speaker: HW, text: "শ্বাসকষ্ট আছে?"}
+      - speaker: CG
+        text: "না, শাশের কোনো কস্টো নিই।"
+        expect: {breathing_difficulty: absent}
+      - {speaker: HW, text: "বমি করছে?"}
+      - speaker: CG
+        text: "হে, বোমি করছে বার বার।"
+        expect: {persistent_vomiting: present}
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: asr-traps
+    title: Words that must not be read as symptoms (জোর করে, মার্চ মাসে, জোরে কাঁদে)
+    variant: bangla
+    tags: [asr_trap, distractor]
+    lines:
+      - {speaker: HW, text: "খাওয়া দাওয়া কেমন?"}
+      - speaker: CG
+        text: "কিছু খেতে চায় না, জোর করে একটু খাওয়াই।"
+      - {speaker: HW, text: "জ্বর কবে থেকে?"}
+      - speaker: CG
+        text: "মার্চ মাসের শেষে একবার জ্বর হয়েছিল, এখন আবার পাঁচ দিন ধরে জ্বর।"
+        expect: {fever: present, fever_days: 5}
+      - {speaker: HW, text: "কান্নাকাটি করে?"}
+      - speaker: CG
+        text: "রাতে খুব জোরে জোরে কাঁদে।"
+      - {speaker: HW, text: "গায়ে শক্তি পায়?"}
+      - speaker: CG
+        text: "গায়ে কোনো জোর নাই, খুব দুর্বল।"
+        # Known ambiguity: as speech recognition writes it, this is also "গায়ে কোনো জ্বর নাই".
+        # The words mean "no strength", so fever stays present (stated in the line before).
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: infant-months
+    title: Infant - age in half months, breastfeeding, no vaccine yet
+    variant: bangla
+    tags: [numbers]
+    lines:
+      - {speaker: HW, text: "বাচ্চার বয়স কত?"}
+      - speaker: CG
+        text: "সাড়ে সাত মাস।"
+        expect: {age: 7.5}
+      - {speaker: HW, text: "জ্বর কতদিন?"}
+      - speaker: CG
+        text: "দুই দিন হলো, গতকাল থেকে বেশি।"
+        expect: {fever: present, fever_days: 2}
+      - {speaker: HW, text: "বুকের দুধ খাচ্ছে?"}
+      - speaker: CG
+        text: "টানতে পারছে না, খুব দুর্বল।"
+        expect: {unable_to_drink_or_breastfeed: present}
+      - {speaker: HW, text: "হামের টিকা দিয়েছেন?"}
+      - speaker: CG
+        text: "না, এখনো কোনো টিকা দেওয়া হয়নি।"
+        expect: {mr_vaccine_doses: 0}
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: dengue-shock
+    title: Fever going down, then lethargy, cold hands and feet, low urine, nosebleed
+    variant: bangla
+    tags: [dengue, danger]
+    lines:
+      - {speaker: HW, text: "বাচ্চার কী হয়েছে?"}
+      - speaker: CG
+        text: "পাঁচ দিন জ্বর ছিল, কাল থেকে জ্বর কমেছে, কিন্তু আজ খুব নেতিয়ে পড়েছে।"
+        expect: {fever: present, fever_days: 5, lethargic_or_unconscious: present}
+      - {speaker: HW, text: "হাত পা কেমন?"}
+      - speaker: CG
+        text: "হাত পা একদম ঠান্ডা হয়ে আছে।"
+        expect: {cold_hands_feet: present}
+      - {speaker: HW, text: "প্রস্রাব কেমন হচ্ছে?"}
+      - speaker: CG
+        text: "সকাল থেকে প্রস্রাব খুব কম।"
+        expect: {reduced_urine: present}
+      - {speaker: HW, text: "কোথাও রক্ত পড়ছে?"}
+      - speaker: CG
+        text: "নাক দিয়ে একটু রক্ত পড়েছে।"
+        expect: {bleeding: present}
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: codemixed-english
+    title: English symptom words in Bangla script (ফিভার, কফ, রানি নোজ, বমিটিং)
+    variant: codemixed
+    tags: [code_mixed]
+    lines:
+      - {speaker: HW, text: "কী সমস্যা বলেন।"}
+      - speaker: CG
+        text: "ওর ফিভার তিন দিন ধরে, বডিতে রেড রেড স্পট উঠেছে।"
+        expect: {fever: present, fever_days: 3, rash: present}
+      - {speaker: HW, text: "কাশি সর্দি আছে?"}
+      - speaker: CG
+        text: "কফ আছে, রানি নোজও আছে।"
+        expect: {cough: present, runny_nose: present}
+      - {speaker: HW, text: "বমি বা পেটে ব্যথা?"}
+      - speaker: CG
+        text: "বমিটিং নাই, পেটে পেইনও নাই।"
+        expect: {persistent_vomiting: absent, abdominal_pain: absent}
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW

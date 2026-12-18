@@ -1,0 +1,28 @@
+{
+ "grammar": "data/synth/grammar_v1.yaml",
+ "grammar_sha256": "3b1f1272ba8c80ac144422214cc4a7be36776f0624869aa5822d02668352ee44",
+ "seed": 0,
+ "held_out_share": 0.3,
+ "counts": {
+  "train": {
+   "calls": 6000,
+   "labels": 15079,
+   "present": 9450,
+   "absent": 5629
+  },
+  "dev": {
+   "calls": 600,
+   "labels": 1502,
+   "present": 922,
+   "absent": 580
+  },
+  "test": {
+   "calls": 1200,
+   "labels": 3177,
+   "present": 1973,
+   "absent": 1204
+  }
+ },
+ "caregiver_text_overlap_test_train": 0.032,
+ "note": "Synthetic, engineer-written grammar; labels by construction. Not clinical data."
+}

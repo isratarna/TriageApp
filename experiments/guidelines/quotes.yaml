@@ -1,0 +1,131 @@
+# T15: sources for every rule in configs/rules.yaml. Member B confirmed all 41 quotes against the PDF pages on
+# 2026-12-15 (issue #10, step 3). A quote added or changed later must be confirmed again. The first source of each
+# rule is the one written in rules.yaml.
+#
+#   python experiments/guidelines/check_quotes.py     # every quote is on its PDF page, word for word
+#
+# page: PDF page. Printed page = page - printed_offset. Quotes are separate pieces of the same page, in the
+# words of the document (spelling mistakes included).
+
+documents:
+  measles:
+    publisher: DGHS Bangladesh
+    title: National Guideline for the Management of Measles
+    edition: "2026"
+    file: daee306a-6e29-43c2-9e7e-d605a3995d9e-c8f4abb3.pdf
+    printed_offset: 2
+  dengue:
+    publisher: DGHS Bangladesh
+    title: National Guideline for Clinical Management of Dengue
+    edition: 5th Edition, 2025
+    file: ced4790ce65d4052bbab9d804ad6e1fd-b76a57e5.pdf
+    printed_offset: 0
+  dengue_pocket:
+    publisher: DGHS Bangladesh
+    title: Pocket Guideline for Dengue Clinical Case Management
+    edition: 2022 (Revised)
+    file: 9bef3ce862c94ba7a65a6f76eb252d35-7a8e8875.pdf
+    printed_offset: null      # no printed page numbers
+  imci:
+    publisher: WHO
+    title: "Integrated Management of Childhood Illness: Chart Booklet"
+    edition: March 2014
+    file: imci_chartbook_2014.pdf    # from an earlier session: cdn.who.int refuses this fetcher
+    printed_offset: 4
+  young_infant:
+    publisher: WHO
+    title: "Integrated Management of Childhood Illness: management of the sick young infant aged up to 2 months"
+    edition: "2019"
+    file: content-9006d2df.pdf
+    printed_offset: 4
+  community:
+    publisher: WHO and UNICEF
+    title: "Caring for the sick child in the community: Manual for the community health worker"
+    edition: "2011"
+    file: content-1d270894.pdf
+    printed_offset: 2
+  nice:
+    publisher: NICE
+    title: "Fever in under 5s: assessment and initial management (NG143)"
+    edition: last updated 26 November 2021
+    file: fever-in-under-5s-assessment-and-initial-management-pdf-66141778137541-31e16b2d.pdf
+    printed_offset: 0
+
+rules:
+  ISO-PH-1: &case_definition
+    - {doc: measles, page: 14, quotes: ["All suspected measles cases – defined as fever with a generalised maculopapular, non-vesicular rash accompanied by cough, coryza, or conjunctivitis – must be immediately notified, isolated, and investigated"]}
+    - {doc: imci, page: 8, quotes: ["Generalized rash and One of these: cough, runny nose, or red eyes."]}
+  ISO-PH-2: *case_definition
+  ISO-PH-3: *case_definition
+  URG-PH-1:
+    - {doc: measles, page: 26, quotes: ["Signs requiring Immediate return to a health facility", "convulsions"]}
+    - {doc: imci, page: 5, quotes: ["Has the child had convulsions?", "A child with any general danger sign needs URGENT attention"]}
+    - {doc: community, page: 41, quotes: ["A convulsion during the child’s current illness is a danger sign.", "Refer a child with convulsions."]}
+  URG-PH-2:
+    - {doc: measles, page: 26, quotes: ["Signs requiring Immediate return to a health facility", "lethargy or unconscious- ness"]}
+    - {doc: imci, page: 5, quotes: ["See if the child is lethargic or unconscious.", "A child with any general danger sign needs URGENT attention"]}
+    - {doc: dengue, page: 75, quotes: ["Advise patients to return to the hospital immediately, if they develop any of the following conditions:", "Behavior changes: confusion, restlessness, lethargy, irritability"]}
+  URG-PH-3:
+    - {doc: measles, page: 26, quotes: ["Signs requiring Immediate return to a health facility", "inability to drink or breastfeed"]}
+    - {doc: imci, page: 5, quotes: ["Is the child able to drink or breastfeed?", "A child with any general danger sign needs URGENT attention"]}
+    - {doc: dengue, page: 75, quotes: ["Advise patients to return to the hospital immediately, if they develop any of the following conditions:", "Inability to tolerate oral fluids"]}
+  URG-PH-4:
+    - {doc: measles, page: 26, quotes: ["Signs requiring Immediate return to a health facility", "vomiting all oral intake"]}
+    - {doc: imci, page: 5, quotes: ["Does the child vomit everything?", "A child with any general danger sign needs URGENT attention"]}
+    - {doc: community, page: 41, quotes: ["Refer a child who vomits everything."]}
+  URG-PH-5:
+    - {doc: community, page: 43, quotes: ["Chest indrawing is a sign of severe pneumonia. This child will need oxygen and appropriate medicine for severe pneumonia. Refer a child with chest indrawing."]}
+    - {doc: measles, page: 26, quotes: ["Signs requiring Immediate return to a health facility", "respiratory distress, grunting, severe chest wall indrawing"]}
+    - {doc: measles, page: 27, quotes: ["Pneumonia (presence of age specific fast breathing or lower chest wall in-drawing)", "Admit the patient and observe at health facility"]}
+    - {doc: imci, page: 6, quotes: ["Chest indrawing or Fast breathing.", "Give oral Amoxicillin for 5 days", "Advise mother when to return immediately"]}
+  URG-PH-6:
+    - {doc: dengue, page: 75, quotes: ["Advise patients to return to the hospital immediately, if they develop any of the following conditions:", "Bleeding tendency including inter-menstrual bleeding or menorrhagia"]}
+    - {doc: dengue, page: 48, quotes: ["Bleeding tendency like abnormal vaginal bleeding, blood vomiting, black tarry stool, bleeding from nose and gum."]}
+    - {doc: dengue_pocket, page: 5, quotes: ["Warning Signs*", "Mucosal bleed"]}
+  URG-PH-7:
+    - {doc: dengue, page: 75, quotes: ["Advise patients to return to the hospital immediately, if they develop any of the following conditions:", "Cold and clammy extremities."]}
+    - {doc: dengue_pocket, page: 11, quotes: ["Clinical Signs of Dengue Shock Syndrome:", "Cool extremities, delayed capillary refill time"]}
+  URG-PH-8:
+    - {doc: dengue, page: 48, quotes: ["Advise patients to return to the hospital immediately, if they develop any of the following conditions:", "Difficulty in breathing."]}
+    - {doc: measles, page: 27, quotes: ["Pneumonia (presence of age specific fast breathing or lower chest wall in-drawing)", "Admit the patient and observe at health facility"]}
+    - {doc: imci, page: 6, quotes: ["Chest indrawing or Fast breathing.", "Give oral Amoxicillin for 5 days", "Advise mother when to return immediately"]}
+  URG-PH-9:
+    - {doc: dengue, page: 28, quotes: ["Warning signs of dengue fever: (CDC 2024)", "Persistent vomiting (≥3 episodes in 1 hr or ≥4 in 6 hrs)"]}
+    - {doc: dengue, page: 75, quotes: ["Advise patients to return to the hospital immediately, if they develop any of the following conditions:", "Any warning signs"]}
+    - {doc: dengue_pocket, page: 5, quotes: ["Persistent vomiting >3 times/ day"]}
+    - {doc: measles, page: 27, quotes: ["Severe or Complicated Measles", "Persistent vomiting (≥3 per hour)"]}
+  URG-PH-10:
+    - {doc: dengue, page: 75, quotes: ["Advise patients to return to the hospital immediately, if they develop any of the following conditions:", "Severe abdominal pain"]}
+    - {doc: dengue, page: 28, quotes: ["Intense continuous abdominal pain or pain when palpating abdomen"]}
+    - {doc: dengue_pocket, page: 5, quotes: ["Seveere abdominal pain or tenderness"]}
+  URG-PH-11:
+    - {doc: measles, page: 26, quotes: ["Signs requiring Immediate return to a health facility", "dehydration"]}
+    - {doc: measles, page: 27, quotes: ["Diarrhoea with some dehydration", "Admit the patient and observe at health facility"]}
+    - {doc: imci, page: 7, quotes: ["Give fluid, zinc supplements, and food for some dehydration (Plan B)", "Advise mother when to return immediately"]}
+  URG-PH-12:
+    - {doc: dengue, page: 75, quotes: ["Advise patients to return to the hospital immediately, if they develop any of the following conditions:", "Not passing urine for more than 6 hours"]}
+    - {doc: measles, page: 26, quotes: ["Look for urine output, if the gap between 2 urine output is >6 hours, increase fluid intake"]}
+    - {doc: dengue_pocket, page: 13, quotes: ["Clinical and Laboratory Criteria for Patients who can Be Treated at Home", "Able to tolerate orally well, good urine output and no history of bleeding"]}
+  URG-PH-13:
+    - {doc: measles, page: 22, quotes: ["Without further delay, the sick person should be brought to the Fever Corner of the nearest health facility, where they will be screened and assessed to determine the appropriate course of care.", "All patients having fever and/or rash should be screened at the dedicated fever corner of the health facilities"]}
+  URG-PH-14: &young_child
+    - {doc: nice, page: 8, quotes: ["Recognise that children younger than 3 months with a temperature of 38°C or higher are in a high-risk group for serious illness.", "Recognise that children aged 3 to 6 months with a temperature of 39°C or higher are in at least an intermediate-risk group for serious illness."]}
+    - {doc: nice, page: 19, quotes: ["professional in a face-to-face setting within 2 hours.", "Children with 'amber' but no 'red' features should be assessed by a healthcare professional in a face-to-face setting."]}
+    - {doc: young_infant, page: 5, quotes: ["High body temperature (38°C* or above) or", "Refer URGENTLY to hospital."]}
+  URG-PH-15: *young_child
+  URG-PH-16:
+    - {doc: measles, page: 26, quotes: ["Signs requiring Immediate return to a health facility", "respiratory distress, grunting, severe chest wall indrawing"]}
+    - {doc: dengue, page: 48, quotes: ["Advise patients to return to the hospital immediately, if they develop any of the following conditions:", "Difficulty in breathing."]}
+
+# Where the sources disagree with each other or with our rule. SETTLED by the PI on 16 Dec 2026: the more
+# urgent level, and PI_APPROVED (docs/decisions.md). `now` is the level before that.
+conflicts:
+  - {rules: [URG-PH-5], now: GO_NOW, question: "Chest indrawing: the community manual refers the child; measles 2026 says return immediately only for SEVERE indrawing and admits for lower chest indrawing; IMCI 2014 treats at home with oral amoxicillin. Keep GO_NOW, or FACILITY_24H?"}
+  - {rules: [URG-PH-8], now: FACILITY_24H, question: "Fast breathing: measles 2026 admits; IMCI 2014 treats at home after a clinic visit; dengue 2025 (adult list) says return immediately for difficulty in breathing. Keep FACILITY_24H, or GO_NOW?"}
+  - {rules: [URG-PH-9], now: FACILITY_24H, question: "Persistent vomiting: dengue 2025 counts >=3 in 1 hour or >=4 in 6 hours as a warning sign, and any warning sign means return immediately; the 2022 pocket guide says >3 a day; measles 2026 calls >=3 an hour severe. Keep FACILITY_24H, or GO_NOW? Which count should the question ask about?"}
+  - {rules: [URG-PH-10], now: FACILITY_24H, question: "Abdominal pain: the dengue guidelines say return immediately for SEVERE pain. Our finding does not record how severe the pain is. Keep FACILITY_24H, or GO_NOW?"}
+  - {rules: [URG-PH-11], now: FACILITY_24H, question: "Dehydration: measles 2026 lists it under immediate return; its table admits for some dehydration; IMCI 2014 gives fluids at the clinic. Keep FACILITY_24H, or GO_NOW?"}
+  - {rules: [URG-PH-12], now: FACILITY_24H, question: "Reduced urine: dengue 2025 says return immediately after more than 6 hours without urine; measles 2026 says give more fluids after the same gap. Keep FACILITY_24H, or GO_NOW?"}
+  - {rules: [URG-PH-14], now: FACILITY_24H, question: "Fever under 6 months: NICE wants a child under 3 months seen within 2 hours and WHO refers infants under 2 months urgently; from 3 to 6 months NICE asks for a face-to-face check. Split into GO_NOW under 3 months and FACILITY_24H from 3 to 6 months, or keep one rule?"}
+  - {rules: [URG-PH-13], now: FACILITY_24H, question: "Fever with rash: the measles guideline wants the child brought to a Fever Corner \"without further delay\", then sends uncomplicated cases home. Our rule says within 24 hours. Keep FACILITY_24H, or GO_NOW?"}
+  - {rules: [status name], now: null, question: "There is no clinician, so no rule may be marked APPROVED. Which status should the code accept for a rule that has a checked source and A's approval? Proposal: PI_APPROVED (shown as: guideline-derived, PI-approved, not clinician-reviewed)."}

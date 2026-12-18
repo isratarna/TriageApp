@@ -1,0 +1,12 @@
+{
+ "kernel": "t24-mmbs-asr",
+ "issue": "17: mmBERT-small (the C8 control, seeds 0-2) on clean text and on the offline recogniser's text of the dev calls",
+ "real": true,
+ "local_asr": true,
+ "sources": ["nowshinanamikaurmee/c8-mmbs"],
+ "jobs": [
+  {"name": "t24-mmbs-s0", "kind": "bert", "from": "mmbs-s0.zip", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "clean local-asr"},
+  {"name": "t24-mmbs-s1", "kind": "bert", "from": "mmbs-s1.zip", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "clean local-asr"},
+  {"name": "t24-mmbs-s2", "kind": "bert", "from": "mmbs-s2.zip", "readers": "bert", "bench": ["real-dev-b", "real-dev-a"], "conditions": "clean local-asr"}
+ ]
+}

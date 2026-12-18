@@ -1,0 +1,58 @@
+# Language resources used by code, not by the model (protocol rule 3: numbers, units and
+# date words are parsed in code). Not clinical content, but written by the engineer, who is
+# not a native Bangla speaker: every entry needs review by a native speaker before APPROVED.
+# All text is NFC-normalized and lower-cased before lookup.
+#
+# number_words:        token -> value (Bangla script, Banglish, English). A number word only
+#                      counts as a quantity when a unit word follows it; digits always count.
+# fraction_words:      standalone token -> value ("one and a half").
+# half_prefixes:       token -> offset added to the following number ("X and a half").
+# classifier_suffixes: suffixes allowed after a number word (e.g. tin-ta).
+# unit_words:          unit -> tokens; a token also matches when a suffix follows (din-er).
+# negation_cues:       tokens that negate a nearby finding mention (keyword checklist baseline).
+version: 0.1.0
+lexicon:
+  - id: number_words
+    value: {
+      এক: 1, দুই: 2, দু: 2, তিন: 3, চার: 4, পাঁচ: 5, ছয়: 6, সাত: 7, আট: 8, নয়: 9,
+      দশ: 10, এগারো: 11, বারো: 12, পনেরো: 15, বিশ: 20, কুড়ি: 20, ত্রিশ: 30, চল্লিশ: 40,
+      পঞ্চাশ: 50, ষাট: 60, সত্তর: 70,
+      ek: 1, dui: 2, du: 2, tin: 3, char: 4, pach: 5, panch: 5, choy: 6, chhoy: 6, sat: 7,
+      saat: 7, aat: 8, noy: 9, dosh: 10, egaro: 11, baro: 12, bish: 20, tirish: 30,
+      chollish: 40, ponchash: 50, shat: 60, sottor: 70,
+      one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+      ten: 10, eleven: 11, twelve: 12, twenty: 20, thirty: 30, forty: 40, fifty: 50,
+      sixty: 60, seventy: 70 }
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: fraction_words
+    value: {দেড়: 1.5, আড়াই: 2.5, der: 1.5, derh: 1.5, dedh: 1.5, arai: 2.5, adai: 2.5}
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: half_prefixes
+    value: {সাড়ে: 0.5, share: 0.5, sare: 0.5, saare: 0.5, পৌনে: -0.25, poune: -0.25}
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: classifier_suffixes
+    value: [টা, টি, ta, ti]
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: unit_words
+    value:
+      days: [দিন, din, day, days]
+      weeks: [সপ্তাহ, হপ্তা, soptaho, hopta, week, weeks]
+      months: [মাস, mas, mash, month, months]
+      years: [বছর, bochor, bochhor, year, years, yr]
+      seconds: [সেকেন্ড, second, seconds, sec]
+      times: [বার, bar, times, dose, doses, ডোজ, টিকা, tika]
+    source: {author: engineer draft, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: negation_cues
+    value: TODO
+    source: {author: TODO, reviewed_by: TODO}
+    status: PENDING_CLINICIAN_REVIEW

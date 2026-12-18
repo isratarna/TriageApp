@@ -1,0 +1,296 @@
+# Findings registry (protocol rule 1).
+# The finding list is taken from the study spec (docs/study_spec.md, section A).
+# Everything clinical (Bangla wording, colloquial synonyms, decision relevance,
+# safety class, source) is TODO for clinicians. Nothing here is used in an
+# experiment until its status is APPROVED (experiments load with require_approved).
+#
+# Fields
+#   id                  stable identifier used by rules, case cards and model outputs
+#   en, bn              English / Bangla description
+#   synonyms_bn         list of colloquial terms, Bangla script and Banglish (from clinicians)
+#   answer_type         choice3:  present | absent | not_discussed, with probabilities
+#                       quantity: code finds the number phrases in the call, the model only
+#                                 chooses which phrase answers, and code parses it into `unit`
+#                                 (protocol rule 3: the model does no arithmetic)
+#   decision_relevance  isolate | urgency | both | none
+#   safety_class        none | general_danger_sign | dengue_warning_sign | dengue_shock_sign
+#                       A finding with one of the last three, reported present, forces
+#                       URGENCY = GO_NOW (hard-coded invariant in src/triage/safety.py).
+#   source              {guideline, edition, page}
+#   status              PENDING_CLINICIAN_REVIEW | APPROVED
+#                       An APPROVED item may not contain TODO or null anywhere.
+version: 0.2.0-placeholder  # safety_class placeholders on 7 findings (see their comments)
+findings:
+  - id: age
+    en: Child's age  # parsed to months in code
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: quantity
+    unit: months
+    decision_relevance: TODO
+    safety_class: TODO
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: fever
+    en: Fever
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: choice3
+    decision_relevance: TODO
+    safety_class: TODO
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: fever_days
+    en: How many days the child has had fever  # parsed to days in code
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: quantity
+    unit: days
+    decision_relevance: TODO
+    safety_class: TODO
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: rash
+    en: Rash
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: choice3
+    decision_relevance: TODO
+    safety_class: TODO
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: cough
+    en: Cough
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: choice3
+    decision_relevance: TODO
+    safety_class: TODO
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: runny_nose
+    en: Runny nose
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: choice3
+    decision_relevance: TODO
+    safety_class: TODO
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: red_eyes
+    en: Red eyes
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: choice3
+    decision_relevance: TODO
+    safety_class: TODO
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: measles_contact
+    en: Contact with a person who has measles
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: choice3
+    decision_relevance: TODO
+    safety_class: TODO
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: mr_vaccine_doses
+    en: Number of measles-rubella (MR) vaccine doses received  # parsed in code
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: quantity
+    unit: doses
+    decision_relevance: TODO
+    safety_class: TODO
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: breathing_difficulty
+    en: Difficulty breathing
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: choice3
+    decision_relevance: TODO
+    safety_class: TODO
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: fast_breathing
+    en: Fast breathing, as described by the caregiver
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: choice3
+    decision_relevance: TODO
+    safety_class: TODO
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: respiratory_rate
+    en: Number of breaths in one minute, counted by the caregiver  # parsed in code
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: quantity
+    unit: breaths_per_minute
+    decision_relevance: TODO
+    safety_class: TODO
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: chest_indrawing
+    en: Chest indrawing
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: choice3
+    decision_relevance: TODO
+    safety_class: general_danger_sign  # PLACEHOLDER (2026-10-04, PI request): not from a guideline
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: unable_to_drink_or_breastfeed
+    en: Unable to drink or breastfeed
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: choice3
+    decision_relevance: TODO
+    safety_class: general_danger_sign  # PLACEHOLDER (2026-10-04, PI request): not from a guideline
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: vomits_everything
+    en: Vomits everything
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: choice3
+    decision_relevance: TODO
+    safety_class: general_danger_sign  # PLACEHOLDER (2026-10-04, PI request): not from a guideline
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: convulsions
+    en: Convulsions
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: choice3
+    decision_relevance: TODO
+    safety_class: general_danger_sign  # PLACEHOLDER (2026-10-04, PI request): not from a guideline
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: lethargic_or_unconscious
+    en: Lethargic or unconscious
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: choice3
+    decision_relevance: TODO
+    safety_class: general_danger_sign  # PLACEHOLDER (2026-10-04, PI request): not from a guideline
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: mouth_ulcers
+    en: Mouth ulcers
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: choice3
+    decision_relevance: TODO
+    safety_class: TODO
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: eye_clouding
+    en: Clouding of the eye
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: choice3
+    decision_relevance: TODO
+    safety_class: TODO
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: diarrhoea
+    en: Diarrhoea
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: choice3
+    decision_relevance: TODO
+    safety_class: TODO
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: dehydration_signs
+    en: Signs of dehydration  # TODO(clinician): keep as one finding or split into specific signs?
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: choice3
+    decision_relevance: TODO
+    safety_class: TODO
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: abdominal_pain
+    en: Abdominal pain
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: choice3
+    decision_relevance: TODO
+    safety_class: TODO
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: persistent_vomiting
+    en: Persistent vomiting
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: choice3
+    decision_relevance: TODO
+    safety_class: TODO
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: bleeding
+    en: Bleeding from gums or nose, or blood in stool or vomit
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: choice3
+    decision_relevance: TODO
+    safety_class: dengue_warning_sign  # PLACEHOLDER (2026-10-04, PI request): not from a guideline
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: reduced_urine
+    en: Reduced urine output
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: choice3
+    decision_relevance: TODO
+    safety_class: TODO
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: cold_hands_feet
+    en: Cold hands and feet
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: choice3
+    decision_relevance: TODO
+    safety_class: dengue_shock_sign  # PLACEHOLDER (2026-10-04, PI request): not from a guideline
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
+
+  - id: malnutrition
+    en: Malnutrition  # TODO(clinician): how is this assessed over the phone?
+    bn: TODO
+    synonyms_bn: TODO
+    answer_type: choice3
+    decision_relevance: TODO
+    safety_class: TODO
+    source: {guideline: TODO, edition: TODO, page: TODO}
+    status: PENDING_CLINICIAN_REVIEW
