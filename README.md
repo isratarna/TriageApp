@@ -124,8 +124,12 @@ python -m venv .venv
 pip install -r requirements.lock          # core, exact versions
 pip install -e ".[live,laya]"             # live page (fastapi, uvicorn) + local Laya; add llm, asr as needed
 python -m unittest discover -s tests -v   # 174 tests, no network needed
-node --test tests/js/*.test.mjs           # 17 page-logic tests
+node --test tests/js/*.test.mjs           # page-logic tests
 ```
+
+The health-worker page at `/` is React, in `web/`. Its build (`src/triage/live_static/hw/`) is committed, so
+running the server needs no Node. After changing `web/` or the shared `hw-*.js` files: `cd web && npm install && npm run build`.
+While editing, `npm run dev` serves it with live reload and forwards `/api` to a server on port 8600.
 
 API keys go in a `.env` file in the repository root (gitignored; read by every `python -m triage`
 command; its values override the machine's environment):

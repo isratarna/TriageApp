@@ -19,3 +19,6 @@ docs/guidelines/*
 !docs/guidelines/manifest.json
 # audio and text cut from real broadcast calls
 data/raw/yt_call_clips/
+
+# health-worker page sources (web/); its build in live_static/hw/ is committed
+node_modules/

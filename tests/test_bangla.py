@@ -4,7 +4,7 @@ import unittest
 
 from triage import bangla
 from triage.config import load_registry
-from triage.numbers import phrases
+from triage.numbers import parse, phrases
 
 R = bangla.resources()
 REG = load_registry()
@@ -133,6 +133,31 @@ class Quantities(unittest.TestCase):
         self.assertEqual(bangla.quantity_spans(turns, "fever_days", phrases, R)[0], "তিন দিন")
         doses = [{"speaker": "CG", "text": "হামের টিকা একবার দিয়েছি, জ্বর দুই দিন"}]
         self.assertEqual(bangla.quantity_spans(doses, "mr_vaccine_doses", phrases, R)[0], "একবার")
+
+    def test_denied_vaccine_is_zero_doses(self):
+        asked = {"speaker": "HW", "text": "হামের টিকা দিয়েছেন?"}
+        spans = bangla.quantity_spans([asked, {"speaker": "CG", "text": "না, এখনো কোনো টিকা দেওয়া হয়নি।"}],
+                                      "mr_vaccine_doses", phrases, R)
+        self.assertEqual(spans[0], "টিকা দেওয়া হয়নি")
+        self.assertEqual(parse(spans[0], "doses"), 0)
+        later = [asked, {"speaker": "CG", "text": "না"}, {"speaker": "CG", "text": "না মানে একবার টিকা দিয়েছি"}]
+        self.assertEqual(bangla.quantity_spans(later, "mr_vaccine_doses", phrases, R)[0], "একবার")
+        self.assertEqual(bangla.quantity_spans([asked, {"speaker": "CG", "text": "জি"}], "mr_vaccine_doses", phrases, R), [])
+        self.assertEqual(bangla.quantity_spans([{"speaker": "HW", "text": "জ্বর আছে?"}, {"speaker": "CG", "text": "না"}],
+                                               "mr_vaccine_doses", phrases, R), [])
+        self.assertIsNone(parse("জি না", "months"))  # only a dose count can be zero by denial
+
+    def test_zero_doses_needs_a_measles_vaccine_denial(self):
+        # demo call 8A3MSAZKf_0_02: the denial shares a clause with a temperature
+        said = [{"speaker": "CG", "text": "হ্যা 101 102 এরকম আসে তো ওর হামের টিকাটা এখনো দেওয়া হয় নাই হ্যা"}]
+        self.assertEqual(bangla.quantity_spans(said, "mr_vaccine_doses", phrases, R), ["টিকাটা এখনো দেওয়া হয় নাই"])
+        for text in ["হামের কথা বলছি, টিকা নেওয়ার পর থেকে আমার কোনো অসুবিধা নেই",  # the negation is about something else
+                     "হাম কিনা জানি না, আমি টিকা দিতে পারব কি না",                  # a question
+                     "করোনার টিকা পাইনি"]:                                       # not measles: no MR word in the call
+            self.assertEqual(bangla.quantity_spans([{"speaker": "CG", "text": text}], "mr_vaccine_doses", phrases, R), [],
+                             text)
+        covid = [{"speaker": "HW", "text": "ভ্যাকসিন কি নিয়েছেন?"}, {"speaker": "CG", "text": "না"}]
+        self.assertEqual(bangla.quantity_spans(covid, "mr_vaccine_doses", phrases, R), [])
 
 
 if __name__ == "__main__":

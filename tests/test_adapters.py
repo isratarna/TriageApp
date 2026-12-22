@@ -101,6 +101,16 @@ class ModelExtractorTests(TempCache):
         self.assertEqual(readings["fever_days"], {"span": None})
         self.assertEqual(backend.requests, [])
 
+    def test_no_to_the_vaccine_question_is_zero_doses(self):
+        # demo call dnmgR7rsn_M_03: the only number said is the age, the vaccine answers are a bare "no"
+        backend = FakeBackend()
+        turns = [{"i": 0, "speaker": "CG", "text": "সাত মাস"},
+                 {"i": 1, "speaker": "HW", "text": "হামের ভ্যাকসিন সেটা কি দেওয়া হয়েছিল?"}, {"i": 2, "speaker": "CG", "text": "জি না"}]
+        readings, _ = ModelExtractor(backend, REG, PROMPTS["extraction"]).read(turns, ["mr_vaccine_doses"])
+        self.assertEqual(readings["mr_vaccine_doses"], {"span": "জি না"})
+        self.assertEqual(parse("জি না", "doses"), 0)
+        self.assertEqual(backend.requests, [])
+
     def test_examples_ablation(self):
         reg = {**REG, "rash": {**REG["rash"], "synonyms_bn": ["লাল দানা"]}}
         with_ex = Questions(reg, PROMPTS["extraction"], examples=True).finding("rash")

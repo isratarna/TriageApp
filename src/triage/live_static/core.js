@@ -214,7 +214,7 @@ function turnsFromList(list) {
   return list.map((x, i) => {
     if (!x || typeof x.text !== "string") throw new Error(`Turn ${i + 1} has no text.`);
     const speaker = speakerOf(x.speaker);
-    if (!speaker) throw new Error(`Turn ${i + 1}: unknown speaker "${x.speaker ?? ""}". Use HW (health worker) or CG (caregiver).`);
+    if (!speaker) throw new Error(`Turn ${i + 1}: unknown speaker "${x.speaker ?? ""}". Use Health worker or Caregiver.`);
     return { speaker, text: x.text, t: Number.isFinite(x.t) && x.t >= 0 ? x.t : null };
   });
 }

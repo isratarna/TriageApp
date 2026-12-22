@@ -11,12 +11,12 @@ Security model (local research tool):
 - Host allow-list (DNS rebinding), same-origin checks on POST (a web page elsewhere cannot spend
   API credit), JSON-only bodies with a size cap, strict request schemas, a rate limit, and a
   Content-Security-Policy that allows only this origin.
-- Scoring requires the operator's attestation that the session contains no patient data
-  (protocol rule 8): spoken text is sent to the reader and cached on disk (cache/live-*/, kept
+- No consent step (removed 22 Dec 2026 for the demo). Spoken text is sent to the reader and cached on disk (cache/live-*/, kept
   TRIAGE_CACHE_HOURS hours, default 12); logs/ hold no transcript text.
 """
 import importlib.util
 import json
+import re
 import logging
 import os
 import shutil
@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi import Path as PathParam
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
@@ -46,11 +46,20 @@ from .numbers import parse
 from .safety import STATES
 
 log = logging.getLogger("triage.live")
-STATIC = Path(__file__).parent / "live_static"  # hw.html: the health-worker page, at /; index.html: the researcher workbench, at /lab
+STATIC = Path(__file__).parent / "live_static"  # hw/: the health-worker page at / (built from web/); index.html: the researcher workbench, at /lab
 LOOPBACK = ("127.0.0.1", "localhost")
 MAX_BODY = 256 * 1024
 MAX_AUDIO = 10 * 1024 * 1024  # one utterance of 16 kHz WAV is ~32 kB/s
 MAX_UPLOAD = 100 * 1024 * 1024  # one recording, any supported format
+# engine=auto (22 Dec 2026): Gemini first. On real calls Groq was 2-4x faster but lost symptom words (জ্বর -> "জোজ")
+AUTO_STT = ("gemini-transcribe", "groq-whisper-v3")
+AUTO_WAIT_S = 8.0   # main engine slower than this: the backup gets the same audio
+AUTO_REST_S = 60.0  # after the main engine fails or is late, it is skipped this long
+DEMO_GROUPS = ("Dengue", "Measles", "Seasonal_Fever", "Other_Fever")  # the dataset repo's own grouping
+CALL_ID = r"^[A-Za-z0-9_-]{6,20}_[0-9]{2}$"
+# Two-person call rooms (B12): in memory only, so a restart ends every call; nothing is written to disk
+ROOM_CODE, ROOM_TOKEN = r"^[0-9]{4}$", r"^[0-9a-f]{32}$"
+ROOM_MAX, ROOM_IDLE_S, ROOM_EVENTS = 20, 3 * 3600, 3000
 UPLOADS = ROOT / "runs" / "live-uploads"  # git-ignored; one folder per recording, deleted from the page
 MAX_TURNS, MAX_TEXT = 200, 2000
 CONFIG_FILES = ("findings.yaml", "rules.yaml", "analysis.yaml", "prompts.yaml", "lexicon.yaml")
@@ -80,7 +89,7 @@ class ScoreRequest(BaseModel):
     reader: Literal["bert", "jev", "laya", "jev-smart", "laya-smart", "laya-smart-fast", "lexical"]
     window: int | None = Field(default=None, ge=1, le=MAX_TURNS)  # None = the whole call
     turns: list[Turn] = Field(min_length=1, max_length=MAX_TURNS)
-    no_patient_data: Literal[True]  # operator attestation, required on every request
+    no_patient_data: bool | None = None  # ignored: consent step removed 22 Dec 2026; still accepted from older pages
     seq: int = Field(default=0, ge=0)
 
 
@@ -97,7 +106,21 @@ class PieceRequest(BaseModel):
     end: float = Field(ge=0, le=24 * 3600)
     engine: str
     bias: bool = True
-    no_patient_data: Literal[True]
+    no_patient_data: bool | None = None  # ignored, as in ScoreRequest
+
+
+class RoomCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    role: Literal["HW", "CG"]
+
+
+class RoomSend(BaseModel):
+    """One message into a two-person call room: WebRTC set-up (signal), a transcribed turn, or leaving."""
+    model_config = ConfigDict(extra="forbid")
+    token: str = Field(pattern=ROOM_TOKEN)
+    kind: Literal["signal", "turn", "leave"]
+    data: dict | None = None  # signal: {type: offer | answer | ice, ...}
+    text: str | None = Field(default=None, max_length=MAX_TEXT)  # turn
 
 
 class DeleteUploads(BaseModel):
@@ -174,6 +197,44 @@ def load_scripts(registry, path=CONFIG_DIR / "live_scripts.yaml"):
     return [{k: s[k] for k in ("id", "title", "variant", "tags", "lines")} for s in data["scripts"]]
 
 
+# Medicine-only gate. "নাপার সিরাপটা খাওয়ানো যাচ্ছে না, বমি করে দিচ্ছে" (a real call) was read as
+# "vomits everything" and "unable to drink": two danger signs, so GO_NOW. When the caregiver talks
+# about medicine and never about food or drink, these readings are moved to "not discussed": the
+# danger sign stays open and the health worker is told to ask about it. Never moved to "absent".
+# shortcut: plain word lists, engineer draft pending clinician review; move them to configs/bangla.yaml when reviewed.
+MEDICINE_WORDS = ("সিরাপ", "ওষুধ", "ঔষধ", "নাপা", "প্যারাসিটামল", "ট্যাবলেট", "সাপোজিটরি", "সাপোর্জিটরি",
+                  "medicine", "syrup")
+FOOD_WORDS = ("খাবার", "ভাত", "পানি", "দুধ", "স্যালাইন", "যা খায়", "যা খাচ্ছে", "কিছুই", "কিছু খা",
+              "food", "water", "milk")
+MEDICINE_ONLY = ("vomits_everything", "persistent_vomiting", "unable_to_drink_or_breastfeed")
+
+
+def medicine_only(turns):
+    """True if the caregiver mentions medicine and never food or drink."""
+    cg = " " + re.sub(r"[^\w\u0980-\u09FF]+", " ", " ".join(t["text"] for t in turns if t["speaker"] == "CG").lower())
+    said = lambda w: f" {w}" in cg  # noqa: E731 -- at a word start: পানি is in কোম্পানির (company's), not water
+    return any(map(said, MEDICINE_WORDS)) and not any(map(said, FOOD_WORDS))
+
+
+class MedicineGate:
+    """A reader whose vomiting / not-drinking readings are held open when only medicine was talked about."""
+
+    def __init__(self, reader):
+        self.reader, self.moved = reader, []
+
+    def __getattr__(self, name):
+        return getattr(self.reader, name)
+
+    def read(self, turns, fids):
+        readings, records = self.reader.read(turns, fids)
+        self.moved = [f for f in MEDICINE_ONLY if readings.get(f, {}).get("present")] if medicine_only(turns) else []
+        if self.moved:
+            readings = {**readings, **{f: {"present": 0.0, "absent": readings[f]["absent"],
+                                           "not_discussed": readings[f]["not_discussed"] + readings[f]["present"]}
+                                       for f in self.moved}}
+        return readings, records
+
+
 class LiveService:
     def __init__(self, use_laya=True, rate_per_minute=60, laya_checkpoint=None, bert_checkpoint=None):
         self.laya_checkpoint = laya_checkpoint or os.environ.get("TRIAGE_LAYA_CHECKPOINT") or None
@@ -185,6 +246,9 @@ class LiveService:
         self.prompts = yaml.safe_load((CONFIG_DIR / "prompts.yaml").read_text(encoding="utf-8"))
         self.scripts = load_scripts(self.registry)
         self.limiter = RateLimiter(rate_per_minute)
+        self.auto_rest_until = 0.0  # engine=auto: the main speech engine is skipped until then
+        self._demo, self._demo_key = {}, None  # real-call library (B11), reread when demo_labels.jsonl changes
+        self._rooms, self._rooms_lock = {}, threading.Lock()  # two-person call rooms (B12)
         self.cap_usd = float(os.environ.get("TRIAGE_DAILY_CAP_USD", "1.00"))
         self._spend_lock = threading.Lock()
         self.readers, self.reader_state = {}, {}
@@ -364,7 +428,7 @@ class LiveService:
         system = Live("live", lambda d, c: reader, study.engine, study.registry, study.params, window,
                           Selector(study.engine, study.registry, study.params, "voi", "voi", study.seed, groups=True))
         dialogue = {"id": "live", "card_id": None, "variant": "live", "source": "live",
-                    "deidentified": True, "deidentified_by": "operator attestation: no patient data",
+                    "deidentified": True, "deidentified_by": "live demo (no consent step since 22 Dec 2026)",
                     "turns": turns}
         replayed = replay(dialogue, system)["records"]
         # decisions() re-reads the whole call per caregiver turn: those remote calls are paid too
@@ -388,7 +452,8 @@ class LiveService:
             why = (f"no single question can change ISOLATE or URGENCY with probability >= {threshold} "
                    f"(best {max(x['p_change'] for x in voi):.3f})")
         el_iso, el_urg = study.engine.option_losses(last["decision"]["p_isolate"], last["decision"]["p_urgency"])
-        return {"available": True, **last["decision"], "escalate": last["escalate"],
+        overrides = [*last["decision"]["overrides"], *(f"medicine_only:{f}" for f in reader.moved)]
+        return {"available": True, **last["decision"], "overrides": overrides, "escalate": last["escalate"],
                 "expected_loss": {"isolate": el_iso, "urgency": el_urg},
                 "next_question": last["next_question"], "next_question_reason": why, "voi": voi[:8],
                 # still unanswered, in the order of the rules file: the page asks the first one
@@ -436,7 +501,7 @@ class LiveService:
 
     def score(self, req: ScoreRequest):
         t0 = time.perf_counter()
-        reader = self.reader(req.reader)
+        reader = MedicineGate(self.reader(req.reader))
         if reader.remote:
             self._check_cap()
         turns = [{"i": i, "speaker": t.speaker, "text": t.text, "t": t.t} for i, t in enumerate(req.turns)]
@@ -523,6 +588,143 @@ class LiveService:
             raise HTTPException(409, f"{left} recording(s) could not be deleted: stop playback and try again")
         return {"deleted": len(folders)}
 
+    def demo_dir(self):
+        d = os.environ.get("DEMO_CALLS_DIR")
+        return Path(d) if d else None
+
+    def demo_calls(self):
+        """{id: row} of demo_labels.jsonl (written by scripts/label_demo_calls.py) whose audio is on disk, best first
+        within each region and disease group. Read-only: the dataset folder is never written."""
+        d = self.demo_dir()
+        f = d / "demo_labels.jsonl" if d else None
+        if not f or not f.is_file():
+            return {}
+        st = f.stat()
+        if self._demo_key != (st.st_mtime_ns, st.st_size):
+            rows = {}
+            for line in f.read_text(encoding="utf-8").splitlines():
+                if line.strip():
+                    r = json.loads(line)
+                    rows[r["id"]] = r  # a rerun may append a newer row for the same call
+            order = lambda r: (r["region"] != "BD", DEMO_GROUPS.index(r["category"]) if r["category"] in DEMO_GROUPS else 9,
+                               -r["score"], -r.get("turns", 0), -r["duration_sec"])  # noqa: E731
+            self._demo = {r["id"]: r for r in sorted(rows.values(), key=order)}
+            self._demo_key = (st.st_mtime_ns, st.st_size)
+        return {k: r for k, r in self._demo.items() if (d / r["audio_file"]).is_file()}  # audio may still be downloading
+
+    def demo_audio(self, cid):
+        r = self.demo_calls().get(cid)
+        if not r:
+            raise HTTPException(404, "no such demo call (or its audio is not downloaded)")
+        d = self.demo_dir().resolve()
+        path = (d / r["audio_file"]).resolve()
+        if d not in path.parents:
+            raise HTTPException(404, "no such demo call")
+        return path
+
+    def _room(self, code, token=None):
+        """The room, and the role `token` holds in it. Caller holds _rooms_lock."""
+        self._room_gc()
+        room = self._rooms.get(code)
+        if room is None:
+            raise HTTPException(404, "no such room (it may have ended)")
+        if token is not None and token not in room["tokens"]:
+            raise HTTPException(403, "not a member of this room")
+        room["last"] = time.monotonic()
+        return room, room["tokens"].get(token)
+
+    def _room_event(self, room, **ev):
+        if len(room["events"]) >= ROOM_EVENTS:
+            raise HTTPException(429, "this call is too long; start a new room")
+        room["events"].append({"n": len(room["events"]), "t": round(time.monotonic() - room["started"], 1), **ev})
+
+    def room_create(self, role):
+        import secrets
+        with self._rooms_lock:
+            self._room_gc()
+            if len(self._rooms) >= ROOM_MAX:
+                raise HTTPException(429, "too many open rooms; wait for one to end")
+            code = next(c for c in (f"{secrets.randbelow(10000):04d}" for _ in range(1000)) if c not in self._rooms)
+            token = secrets.token_hex(16)
+            self._rooms[code] = {"tokens": {token: role}, "events": [], "last": time.monotonic(),
+                                 "started": time.monotonic(), "creator": role}
+            return {"code": code, "token": token, "role": role, "creator": role}
+
+    def _room_gc(self):
+        now = time.monotonic()
+        for c in [c for c, r in self._rooms.items() if now - r["last"] > ROOM_IDLE_S]:
+            del self._rooms[c]
+
+    def room_join(self, code, role):
+        import secrets
+        with self._rooms_lock:
+            room, _ = self._room(code)
+            if role in room["tokens"].values():
+                raise HTTPException(409, f"the {role} role in this room is taken")
+            token = secrets.token_hex(16)
+            room["tokens"][token] = role
+            self._room_event(room, kind="join", **{"from": role})
+            return {"code": code, "token": token, "role": role, "creator": room["creator"]}
+
+    def room_send(self, code, req):
+        with self._rooms_lock:
+            room, role = self._room(code, req.token)
+            if req.kind == "turn":
+                text = " ".join((req.text or "").split())
+                if not text:
+                    raise HTTPException(422, "empty turn")
+                self._room_event(room, kind="turn", text=text, **{"from": role})  # the speaker is the sender's role
+            elif req.kind == "signal":
+                if not req.data:
+                    raise HTTPException(422, "signal without data")
+                self._room_event(room, kind="signal", data=req.data, **{"from": role})
+            else:
+                self._room_event(room, kind="leave", **{"from": role})
+            return {"n": len(room["events"])}
+
+    def room_events(self, code, token, after):
+        with self._rooms_lock:
+            room, role = self._room(code, token)
+            return {"role": role, "creator": room["creator"], "roles": sorted(set(room["tokens"].values())),
+                    "events": room["events"][after:], "n": len(room["events"])}
+
+    def stt_order(self):
+        """The engines engine=auto tries, in order: those with a key, the main one last while it rests."""
+        state = self.stt_status()
+        order = [e for e in AUTO_STT if state.get(e) == "ready"]
+        if time.monotonic() < self.auto_rest_until and len(order) > 1:
+            order = order[1:] + order[:1]
+        return order
+
+    def stt_auto(self, audio, bias):
+        """engine=auto: Gemini first; Groq Whisper when Gemini fails, runs out of keys or takes longer than
+        AUTO_WAIT_S. After that the main engine rests AUTO_REST_S, so the next turns do not wait on it again."""
+        from concurrent.futures import ThreadPoolExecutor
+        from concurrent.futures import TimeoutError as Late
+        from .speech import transcribe
+        t0 = time.perf_counter()
+        order, tried = self.stt_order(), []
+        if not order:
+            return {"results": [{"engine": "auto", "error": "no speech-to-text key: set GEMINI_API_KEY or GROQ_API_KEY in .env"}],
+                    "server_ms": 0.0}
+        ex = ThreadPoolExecutor(len(order))  # no with-block: a late engine finishes in the background, unused
+        try:
+            for i, engine in enumerate(order):
+                fut = ex.submit(transcribe, audio, engine=engine, bias=bias, cache_prefix=LIVE_PREFIX)
+                try:
+                    r = fut.result(timeout=None if i == len(order) - 1 else AUTO_WAIT_S)
+                    return {"results": [r], "skipped": tried, "server_ms": round((time.perf_counter() - t0) * 1000, 1)}
+                except Late:
+                    tried.append({"engine": engine, "error": f"slower than {AUTO_WAIT_S:g} s"})
+                except (RuntimeError, ValueError) as e:
+                    log.warning("stt %s failed: %s", engine, e)
+                    tried.append({"engine": engine, "error": str(e)})
+                if engine == AUTO_STT[0]:
+                    self.auto_rest_until = time.monotonic() + AUTO_REST_S
+        finally:
+            ex.shutdown(wait=False)
+        return {"results": [tried[-1]], "skipped": tried[:-1], "server_ms": round((time.perf_counter() - t0) * 1000, 1)}
+
     def stt(self, audio, engines, bias):
         """Transcribe one utterance with each engine (in parallel); a failing engine is reported, not hidden."""
         from concurrent.futures import ThreadPoolExecutor
@@ -553,16 +755,19 @@ class LiveService:
         from .experiment import pending_items
         with self._spend_lock:
             spent = self._spend_today()
+        order = self.stt_order()
         return {"readers": self.reader_state, "findings": findings, "stt": self.stt_status(),
+                "stt_auto": {"order": list(AUTO_STT), "active": order[0] if order else None},
                 "decisions": {"available": study is not None, "reason": reason},
                 "pending_config_items": pending_items(),
                 "spend": {"today_usd": round(spent, 4), "cap_usd": self.cap_usd},
                 "limits": {"max_turns": MAX_TURNS, "max_text": MAX_TEXT, "per_minute": self.limiter.capacity}}
 
 
-def create_app(service, port):
+def create_app(service, port, lan_ip=None):
     app = FastAPI(title="Fever-rash triage: live test", docs_url=None, redoc_url=None, openapi_url=None)
-    origins = {f"http://{h}:{port}" for h in LOOPBACK}
+    hosts = [*LOOPBACK, *([lan_ip] if lan_ip else [])]  # --lan: this laptop's Wi-Fi address too (B13)
+    origins = {f"{scheme}://{h}:{port}" for h in hosts for scheme in ("http", "https")}
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
@@ -596,7 +801,7 @@ def create_app(service, port):
             response.headers["Cache-Control"] = "no-store"
         return response
 
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(LOOPBACK))  # outermost: DNS rebinding
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)  # outermost: DNS rebinding
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request, exc):
@@ -614,7 +819,7 @@ def create_app(service, port):
 
     @app.get("/")
     def index():
-        return FileResponse(STATIC / "hw.html")
+        return FileResponse(STATIC / "hw" / "index.html", headers={"Cache-Control": "no-cache"})  # a new build shows on reload
 
     @app.get("/lab")
     def lab():
@@ -625,9 +830,11 @@ def create_app(service, port):
         ready = [n for n, st in service.reader_state.items() if st.get("status") == "ready"]
         return {"ok": bool(ready), "readers_ready": ready, "uptime_s": round(time.time() - service.started, 1)}
 
+    lan_url = f"https://{lan_ip}:{port}/" if lan_ip else None  # the address laptop B opens
+
     @app.get("/api/status")
     def status():
-        return service.status()
+        return {**service.status(), "lan_url": lan_url}
 
     @app.get("/api/scripts")
     def scripts():
@@ -652,10 +859,10 @@ def create_app(service, port):
     async def stt(request: Request, engine: str, compare: str | None = None, bias: bool = True):
         from starlette.concurrency import run_in_threadpool
         from .speech import ENGINES
-        if request.headers.get("x-no-patient-data") != "true":  # same attestation as scoring (rule 8)
-            raise HTTPException(400, "confirm the session contains no patient data first")
         engines = list(dict.fromkeys(e for e in (engine, compare) if e))
-        if any(e not in ENGINES for e in engines):
+        if engine == "auto" and not compare:
+            engines = []
+        elif any(e not in ENGINES for e in engines):
             raise HTTPException(422, f"unknown engine; one of {sorted(ENGINES)}")
         audio = await request.body()
         if audio[:4] != b"RIFF" or audio[8:12] != b"WAVE":
@@ -663,13 +870,46 @@ def create_app(service, port):
         wait = service.limiter.take()
         if wait:
             raise HTTPException(429, "rate limit reached, slow down", headers={"Retry-After": str(int(wait) + 1)})
+        if not engines:
+            return await run_in_threadpool(service.stt_auto, audio, bias)
         return await run_in_threadpool(service.stt, audio, engines, bias)
+
+    @app.post("/api/room")
+    def room_create(req: RoomCreate):
+        return service.room_create(req.role)
+
+    @app.post("/api/room/{code}/join")
+    def room_join(req: RoomCreate, code: str = PathParam(pattern=ROOM_CODE)):
+        return service.room_join(code, req.role)
+
+    @app.post("/api/room/{code}/send")
+    def room_send(req: RoomSend, code: str = PathParam(pattern=ROOM_CODE)):
+        return service.room_send(code, req)
+
+    @app.get("/api/room/{code}/events")
+    def room_events(token: str = Query(pattern=ROOM_TOKEN), after: int = Query(default=0, ge=0),
+                    code: str = PathParam(pattern=ROOM_CODE)):
+        return service.room_events(code, token, after)
+
+    @app.get("/api/calls")
+    def demo_calls():
+        listing = [{k: v for k, v in r.items() if k != "lines"} for r in service.demo_calls().values()]
+        return {"calls": listing, "configured": service.demo_dir() is not None}
+
+    @app.get("/api/calls/{cid}")
+    def demo_call(cid: str = PathParam(pattern=CALL_ID)):
+        r = service.demo_calls().get(cid)
+        if not r:
+            raise HTTPException(404, "no such demo call (or its audio is not downloaded)")
+        return r
+
+    @app.get("/api/calls/{cid}/audio")
+    def demo_call_audio(cid: str = PathParam(pattern=CALL_ID)):
+        return FileResponse(service.demo_audio(cid), media_type="audio/mpeg")  # Range requests: the player can seek
 
     @app.post("/api/upload")
     async def upload(request: Request):
         from starlette.concurrency import run_in_threadpool
-        if request.headers.get("x-no-patient-data") != "true":
-            raise HTTPException(400, "confirm the recording contains no patient data first")
         return await run_in_threadpool(service.upload, await request.body())
 
     @app.get("/api/uploads/{uid}/audio")
@@ -697,11 +937,47 @@ def create_app(service, port):
     return app
 
 
+def wifi_ip():
+    """This laptop's address on the local network. A UDP connect sends no packet; it only picks the route."""
+    import socket
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sk:
+        sk.connect(("10.255.255.255", 1))
+        return sk.getsockname()[0]
+
+
+def tls_files(ip):
+    """A self-signed certificate for 127.0.0.1 and `ip`, made once with openssl into runs/tls/ (git-ignored).
+    Chrome allows the microphone on another computer's address only over HTTPS."""
+    folder = ROOT / "runs" / "tls"
+    cert, key = folder / f"cert-{ip}.pem", folder / f"key-{ip}.pem"
+    if cert.exists() and key.exists():
+        return cert, key
+    git = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Git"
+    tool = shutil.which("openssl") or next((str(p) for p in (git / "usr" / "bin" / "openssl.exe",
+                                                             git / "mingw64" / "bin" / "openssl.exe") if p.exists()), None)
+    if not tool:
+        raise SystemExit("--lan needs openssl to make a certificate (it comes with Git for Windows)")
+    folder.mkdir(parents=True, exist_ok=True)
+    import subprocess
+    subprocess.run([tool, "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "365", "-keyout", str(key),
+                    "-out", str(cert), "-subj", "/CN=triage-demo",
+                    "-addext", f"subjectAltName=IP:{ip},IP:127.0.0.1,DNS:localhost"], check=True, capture_output=True)
+    return cert, key
+
+
 def serve(port=8765, use_laya=True, rate_per_minute=60, open_browser=False, laya_checkpoint=None, host="127.0.0.1",
-          bert_checkpoint=None):
+          bert_checkpoint=None, lan=False):
     import uvicorn
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    app = create_app(LiveService(use_laya, rate_per_minute, laya_checkpoint, bert_checkpoint), port)
+    ip = wifi_ip() if lan else None
+    app = create_app(LiveService(use_laya, rate_per_minute, laya_checkpoint, bert_checkpoint), port, lan_ip=ip)
+    if lan:  # two-person call on the same Wi-Fi: HTTPS on every address of this laptop
+        cert, key = tls_files(ip)
+        print(f"Two-person call: laptop A opens https://127.0.0.1:{port}/ ; laptop B opens https://{ip}:{port}/\n"
+              "  (a self-signed certificate: accept the browser warning once; Ctrl+C to stop)")
+        uvicorn.run(app, host="0.0.0.0", port=port, log_level="info", server_header=False, proxy_headers=False,
+                    ssl_certfile=str(cert), ssl_keyfile=str(key))
+        return
     # 127.0.0.1, not localhost: on Windows "localhost" tries IPv6 (::1) first and the server listens
     # on IPv4 only, which cost 0.2-2 s per new connection (measured 2026-10-04). Both are secure
     # contexts for the microphone.

@@ -1,6 +1,8 @@
 """Live-test server: security guards, request validation, scoring, locked and unlocked decisions.
 Readers are fakes: no network, no model, nothing written to the cache."""
 import hashlib
+import os
+import re
 import json
 import shutil
 import tempfile
@@ -69,13 +71,16 @@ class Pages(unittest.TestCase):
     def test_index_and_assets_with_security_headers(self):
         r = self.c.get("/")  # the health-worker page (build plan B2)
         self.assertEqual(r.status_code, 200)
-        self.assertIn("/static/hw.js", r.text)
+        page = re.findall(r'"(/static/hw/assets/[^"]+)"', r.text)  # the React build (web/)
+        self.assertEqual(len(page), 2, "one script and one stylesheet")
         self.assertIn("script-src 'self'", r.headers["content-security-policy"])
         self.assertEqual(r.headers["x-content-type-options"], "nosniff")
         self.assertIn("microphone=(self)", r.headers["permissions-policy"])
         self.assertIn("Live test", self.c.get("/lab").text)  # the researcher workbench
-        for asset in ("app.js", "core.js", "app.css", "hw.js", "hw-core.js", "hw-text.js", "hw.css", "bangla.woff2"):
+        for asset in ("app.js", "core.js", "app.css", "hw-core.js", "hw-text.js", "bangla.woff2", "capture-worklet.js"):
             self.assertEqual(self.c.get(f"/static/{asset}").status_code, 200)
+        for asset in page:
+            self.assertEqual(self.c.get(asset).status_code, 200)
 
     def test_health(self):
         r = self.c.get("/api/health")
@@ -163,6 +168,10 @@ class Guards(unittest.TestCase):
         self.c = client(service())
         self.body = {"reader": "jev", "turns": turns("জ্বর"), "no_patient_data": True}
 
+    def test_no_consent_flag_needed(self):  # consent step removed 22 Dec 2026
+        body = {k: v for k, v in self.body.items() if k != "no_patient_data"}
+        self.assertNotEqual(self.c.post("/api/score", json=body).status_code, 422)
+
     def test_host_allow_list(self):  # DNS rebinding
         r = self.c.post("/api/score", json=self.body, headers={"host": "evil.example"})
         self.assertEqual(r.status_code, 400)
@@ -187,8 +196,6 @@ class Guards(unittest.TestCase):
 
     def test_validation(self):
         cases = {
-            "no attestation": {**self.body, "no_patient_data": False},
-            "missing attestation": {k: v for k, v in self.body.items() if k != "no_patient_data"},
             "extra field": {**self.body, "admin": True},
             "bad speaker": {**self.body, "turns": [{"speaker": "DR", "text": "x"}]},
             "empty text": {**self.body, "turns": [{"speaker": "CG", "text": "   "}]},
@@ -329,6 +336,40 @@ class Decisions(unittest.TestCase):
             self.assertNotIn("convulsions", [d["next_question"], *d["next_question_members"]])
 
 
+class MedicineOnly(unittest.TestCase):
+    """A real call: the child vomits the fever syrup. That is not the danger sign "vomits everything"."""
+
+    def ask(self, text):
+        class TwoYearOld(FakeReader):  # the fake otherwise reads "তিন দিন" as the age too: a baby, so GO_NOW anyway
+            def read(self, turns, fids):
+                out, records = super().read(turns, fids)
+                return {**out, "age": {"span": "দুই বছর"}}, records
+        c = client(service(reader=TwoYearOld(load_registry())))
+        return c.post("/api/score", json={"reader": "jev", "turns": turns("তিন দিন ধরে জ্বর।", text)}).json()
+
+    def test_vomiting_only_the_medicine_is_asked_about_not_urgent(self):
+        r = self.ask("নাপার সিরাপটা খাওয়ানো যাচ্ছে না। vomits_everything persistent_vomiting")
+        self.assertEqual(r["readings"]["vomits_everything"]["present"], 0.0)
+        self.assertAlmostEqual(r["readings"]["vomits_everything"]["not_discussed"], 0.95)  # held open, never absent
+        d = r["decision"]
+        self.assertEqual(d["p_urgency"], self.ask("নাপার সিরাপটা খাওয়ানো যাচ্ছে না।")["decision"]["p_urgency"])  # as if never said
+        self.assertEqual(d["fired"], [])
+        self.assertIn("medicine_only:vomits_everything", d["overrides"])
+        self.assertEqual(d["findings"]["vomits_everything"], "not_discussed")
+        self.assertIn("vomits_everything", [d["next_question"], *d["next_question_members"]])  # the health worker asks
+
+    def test_words_count_only_at_a_word_start(self):
+        cg = lambda text: [{"speaker": "CG", "text": text}]  # noqa: E731
+        self.assertTrue(live.medicine_only(cg("নাপার সিরাপটা খাওয়ানো যাচ্ছে না। কোম্পানির বুঝতে পেরেছি।")))  # the real call
+        self.assertFalse(live.medicine_only(cg("সিরাপটা খাওয়ানো যাচ্ছে না, পানিও খাচ্ছে না।")))
+
+    def test_vomiting_food_too_is_still_a_danger_sign(self):
+        d = self.ask("সিরাপ দিলাম, কিন্তু যা খায় সব vomits_everything")["decision"]
+        self.assertEqual(d["urgency"], "GO_NOW")
+        self.assertIn("URG-PH-4", [f["id"] for f in d["fired"]])
+        self.assertFalse([o for o in d["overrides"] if o.startswith("medicine_only")])
+
+
 class FiredRules(unittest.TestCase):
     """B1: the rules behind each decision, on the real configs (offline lexical reader)."""
 
@@ -388,7 +429,7 @@ class RulesEditor(unittest.TestCase):
 
 
 class SpeechToText(unittest.TestCase):
-    """/api/stt: attestation, WAV only, known engines, each engine's text or error returned."""
+    """/api/stt: WAV only, known engines, each engine's text or error returned. No consent header needed."""
 
     def test_guards_and_results(self):
         from triage import speech
@@ -396,7 +437,6 @@ class SpeechToText(unittest.TestCase):
         c = client(service())
         url = "/api/stt?engine=groq-whisper-v3&compare=gemini-transcribe"
         hdr = {"Content-Type": "audio/wav", "X-No-Patient-Data": "true"}
-        self.assertEqual(c.post(url, content=wav, headers={"Content-Type": "audio/wav"}).status_code, 400)
         self.assertEqual(c.post(url, content=b"not a wav file", headers=hdr).status_code, 422)
         self.assertEqual(c.post("/api/stt?engine=nope", content=wav, headers=hdr).status_code, 422)
         self.assertEqual(c.post(url, json={"x": 1}).status_code, 415)  # JSON is not audio
@@ -412,9 +452,49 @@ class SpeechToText(unittest.TestCase):
         self.assertEqual((main["engine"], main["text"]), ("groq-whisper-v3", "জ্বর আছে"))
         self.assertIn("quota", other["error"])                         # reported, not hidden
 
+    def test_auto_gemini_first_groq_when_it_fails_or_is_late(self):
+        import time as _time
+        from triage import speech
+        wav = speech.write_wav(__import__("numpy").zeros(1600), 16000)
+        svc = service()
+        c = client(svc)
+        hdr = {"Content-Type": "audio/wav"}
+        state = {"gemini": "ok"}
+
+        def fake(audio, engine, bias, cache_prefix=""):
+            if engine == "gemini-transcribe":
+                if state["gemini"] == "fail":
+                    raise RuntimeError("HTTP 429 from x: quota")
+                if state["gemini"] == "slow":
+                    _time.sleep(0.5)
+            return {"text": engine, "engine": engine}
+
+        def ask():
+            r = c.post("/api/stt?engine=auto", content=wav, headers=hdr)
+            self.assertEqual(r.status_code, 200, r.text)
+            return r.json()
+        keys = {"GEMINI_API_KEY": "g", "GROQ_API_KEY": "q"}
+        with mock.patch.dict(os.environ, keys), mock.patch.object(speech, "transcribe", side_effect=fake), \
+                mock.patch.object(live, "AUTO_WAIT_S", 0.1):
+            self.assertEqual(ask()["results"][0]["engine"], "gemini-transcribe")
+            state["gemini"] = "fail"
+            body = ask()
+            self.assertEqual(body["results"][0]["engine"], "groq-whisper-v3")
+            self.assertIn("quota", body["skipped"][0]["error"])
+            state["gemini"] = "ok"  # recovered, but still resting: Groq first for AUTO_REST_S
+            self.assertEqual(ask()["results"][0]["engine"], "groq-whisper-v3")
+            self.assertEqual(c.get("/api/status").json()["stt_auto"]["active"], "groq-whisper-v3")
+            svc.auto_rest_until = 0.0
+            state["gemini"] = "slow"
+            body = ask()
+            self.assertEqual(body["results"][0]["engine"], "groq-whisper-v3")
+            self.assertIn("slower", body["skipped"][0]["error"])
+        with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "", "GROQ_API_KEY": ""}):
+            self.assertIn("no speech-to-text key", ask()["results"][0]["error"])
+
 
 class Uploads(unittest.TestCase):
-    """/api/upload: attestation, audio only, transcription by piece, deletion. Audio is generated tones."""
+    """/api/upload: audio only, transcription by piece, deletion. Audio is generated tones."""
     HDR = {"Content-Type": "application/octet-stream", "X-No-Patient-Data": "true"}
 
     def setUp(self):
@@ -443,8 +523,6 @@ class Uploads(unittest.TestCase):
         return r.json()
 
     def test_refused_uploads_leave_nothing_behind(self):
-        no_gate = {"Content-Type": "application/octet-stream"}
-        self.assertEqual(self.c.post("/api/upload", content=b"x", headers=no_gate).status_code, 400)
         self.assertEqual(self.c.post("/api/upload", json={}).status_code, 415)
         big = {**self.HDR, "content-length": str(live.MAX_UPLOAD + 1)}
         self.assertEqual(self.c.post("/api/upload", content=b"x", headers=big).status_code, 413)
@@ -472,7 +550,7 @@ class Uploads(unittest.TestCase):
                 self.assertEqual(r.json()["results"][0]["text"], "জ্বর আছে", r.text)
             self.assertAlmostEqual(len(speech.read_wav(tr.call_args.args[0])[0]) / 16000, 0.4, places=2)
             cache.assert_not_called()  # nothing of the recording is written to cache/ or logs/
-        for bad in ({"no_patient_data": False}, {"engine": "nope"}, {"end": 0.1}, {"end": 100}):
+        for bad in ({"engine": "nope"}, {"end": 0.1}, {"end": 100}):
             self.assertEqual(self.c.post(url, json={**body, **bad}).status_code, 422, bad)
         self.assertEqual(self.c.post("/api/uploads/delete", json={"id": up["id"]}).json(), {"deleted": 1})
         self.assertEqual(self.c.get(f"/api/uploads/{up['id']}/audio").status_code, 404)
@@ -578,3 +656,90 @@ class Scripts(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DemoCalls(unittest.TestCase):
+    """/api/calls: the ranked real-call library, read from DEMO_CALLS_DIR; calls without audio are left out."""
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
+        rows = [("aaaaaaaaaaa_01", "BD", "Seasonal_Fever", 5, True), ("bbbbbbbbbbb_01", "BD", "Dengue", 3, True),
+                ("ccccccccccc_02", "BD", "Dengue", 9, True), ("ddddddddddd_01", "Kolkata", "Dengue", 10, True),
+                ("eeeeeeeeeee_01", "BD", "Dengue", 10, False)]
+        with open(self.dir / "demo_labels.jsonl", "w", encoding="utf-8") as f:
+            for cid, region, cat, score, audio in rows:
+                rel = f"{region}/{cat}/audio/{cid}.mp3"
+                if audio:
+                    (self.dir / rel).parent.mkdir(parents=True, exist_ok=True)
+                    (self.dir / rel).write_bytes(b"ID3" + bytes(range(256)) * 4)
+                f.write(json.dumps({"id": cid, "region": region, "category": cat, "score": score, "turns": 4,
+                                    "duration_sec": 30.0, "audio_file": rel, "summary": "s", "child": False,
+                                    "reason": "r", "lines": [{"start": 1.0, "end": 2.0, "speaker": "CG", "text": "জ্বর"}]}) + "\n")
+        self.env = mock.patch.dict(os.environ, {"DEMO_CALLS_DIR": str(self.dir)})
+        self.env.start()
+        self.addCleanup(self.env.stop)
+        self.c = client(service())
+
+    def test_ranked_and_only_with_audio(self):
+        body = self.c.get("/api/calls").json()
+        self.assertEqual([x["id"] for x in body["calls"]], ["ccccccccccc_02", "bbbbbbbbbbb_01", "aaaaaaaaaaa_01", "ddddddddddd_01"])
+        self.assertNotIn("lines", body["calls"][0])
+        self.assertEqual(self.c.get("/api/calls/ccccccccccc_02").json()["lines"][0]["speaker"], "CG")
+        self.assertEqual(self.c.get("/api/calls/eeeeeeeeeee_01").status_code, 404)  # audio not downloaded
+
+    def test_audio_and_bad_ids(self):
+        r = self.c.get("/api/calls/ccccccccccc_02/audio", headers={"Range": "bytes=0-9"})
+        self.assertEqual((r.status_code, len(r.content)), (206, 10))  # seeking needs Range requests
+        self.assertEqual(r.headers["content-type"], "audio/mpeg")
+        for bad in ("..%2F..%2Fsecret_01", "x_1", "eeeeeeeeeee_01"):
+            self.assertIn(self.c.get(f"/api/calls/{bad}/audio").status_code, (404, 422), bad)
+
+    def test_not_configured(self):
+        with mock.patch.dict(os.environ, {"DEMO_CALLS_DIR": ""}):
+            self.assertEqual(self.c.get("/api/calls").json(), {"calls": [], "configured": False})
+
+
+class Rooms(unittest.TestCase):
+    """Two-person call rooms: two roles, the speaker of a turn is the sender's role, strangers are refused."""
+
+    def setUp(self):
+        self.c = client(service())
+
+    def test_call_between_two_roles(self):
+        a = self.c.post("/api/room", json={"role": "HW"}).json()
+        self.assertRegex(a["code"], r"^\d{4}$")
+        url = f"/api/room/{a['code']}"
+        self.assertEqual(self.c.post(f"{url}/join", json={"role": "HW"}).status_code, 409)  # taken
+        b = self.c.post(f"{url}/join", json={"role": "CG"}).json()
+        self.assertEqual((a["creator"], b["creator"], b["role"]), ("HW", "HW", "CG"))  # the creator makes the WebRTC offer
+        self.c.post(f"{url}/send", json={"token": a["token"], "kind": "signal", "data": {"type": "offer", "sdp": "x"}})
+        self.c.post(f"{url}/send", json={"token": b["token"], "kind": "turn", "text": "  তিন দিন   জ্বর "})
+        ev = self.c.get(f"{url}/events", params={"token": a["token"], "after": 0}).json()
+        self.assertEqual((ev["role"], ev["creator"], ev["roles"]), ("HW", "HW", ["CG", "HW"]))
+        self.assertEqual([(e["kind"], e["from"]) for e in ev["events"]], [("join", "CG"), ("signal", "HW"), ("turn", "CG")])
+        self.assertEqual(ev["events"][2]["text"], "তিন দিন জ্বর")
+        later = self.c.get(f"{url}/events", params={"token": b["token"], "after": 2}).json()
+        self.assertEqual([e["n"] for e in later["events"]], [2])
+
+    def test_refusals(self):
+        a = self.c.post("/api/room", json={"role": "CG"}).json()
+        url = f"/api/room/{a['code']}"
+        stranger = "0" * 32
+        self.assertEqual(self.c.get(f"{url}/events", params={"token": stranger}).status_code, 403)
+        self.assertEqual(self.c.post(f"{url}/send", json={"token": stranger, "kind": "turn", "text": "x"}).status_code, 403)
+        self.assertEqual(self.c.post(f"{url}/send", json={"token": a["token"], "kind": "turn", "text": "   "}).status_code, 422)
+        self.assertEqual(self.c.post(f"{url}/send", json={"token": a["token"], "kind": "turn", "text": "x", "speaker": "HW"}).status_code, 422)
+        self.assertEqual(self.c.post("/api/room/9999/join", json={"role": "HW"}).status_code, 404)
+        self.assertEqual(self.c.post("/api/room", json={"role": "DR"}).status_code, 422)
+
+    def test_wifi_address_allowed_only_with_lan(self):
+        r = self.c.get("/api/health", headers={"host": "192.168.1.20:8600"})
+        self.assertEqual(r.status_code, 400)
+        lan = TestClient(live.create_app(service(), 8600, lan_ip="192.168.1.20"), base_url="https://192.168.1.20:8600")
+        self.assertEqual(lan.get("/api/health").status_code, 200)
+        self.assertEqual(lan.get("/api/status").json()["lan_url"], "https://192.168.1.20:8600/")
+        self.assertIsNone(self.c.get("/api/status").json()["lan_url"])
+        body = {"role": "HW"}
+        self.assertEqual(lan.post("/api/room", json=body, headers={"origin": "https://192.168.1.20:8600"}).status_code, 200)
+        self.assertEqual(lan.post("/api/room", json=body, headers={"origin": "https://evil.example"}).status_code, 403)

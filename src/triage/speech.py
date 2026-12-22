@@ -56,14 +56,40 @@ TTS_CACHE = ROOT / "cache" / "tts"
 MAX_AUDIO_BYTES = 10 * 1024 * 1024  # Groq allows 25 MB, Gemini 20 MB per request; utterances are far smaller
 
 
-def _key(name):
-    key = os.environ.get(name)
-    if not key:
+def _keys(name):
+    """The keys in env var `name`: one key, or several separated by commas (each one adds free quota)."""
+    keys = [k.strip() for k in os.environ.get(name, "").split(",") if k.strip()]
+    if not keys:
         raise RuntimeError(f"{name} is not set (put it in .env or the environment and restart)")
-    return key
+    return keys
 
 
-def _http(url, body, headers, timeout=120, retries=5):
+_first = {}  # env var -> index of the key that last worked, tried first next time
+NEXT_KEY = ("HTTP 401", "HTTP 403", "HTTP 429", "daily quota")  # this key is bad or out of quota: another may work
+
+
+def _key(name):
+    keys = _keys(name)
+    return keys[_first.get(name, 0) % len(keys)]
+
+
+def _with_key(name, send):
+    """send(key, retry_429) with each key in turn, from the one that last worked, until one is accepted."""
+    keys = _keys(name)
+    start = _first.get(name, 0)
+    for i in range(len(keys)):
+        j = (start + i) % len(keys)
+        try:
+            out = send(keys[j], len(keys) == 1)  # with spare keys, move on at once instead of waiting out a 429
+        except RuntimeError as e:
+            if i == len(keys) - 1 or not any(m in str(e) for m in NEXT_KEY):
+                raise
+            continue
+        _first[name] = j
+        return out
+
+
+def _http(url, body, headers, timeout=120, retries=5, retry_429=True):
     """POST with retry on 429/5xx (Retry-After honoured). Returns parsed JSON."""
     req = urllib.request.Request(url, data=body, method="POST", headers={"User-Agent": UA, **headers})
     for attempt in range(retries + 1):
@@ -75,7 +101,7 @@ def _http(url, body, headers, timeout=120, retries=5):
             if e.code == 429 and (b"PerDay" in body or b"per day" in body.lower()):  # a daily quota will not clear by retrying
                 raise RuntimeError(f"daily quota exhausted at {url.split('/')[2]} (free tier: Gemini Transcribe "
                                    "25 requests/day, TTS 10/day per model); it resets daily") from None
-            if e.code in (429, 500, 502, 503, 529) and attempt < retries:
+            if e.code in (429, 500, 502, 503, 529) and attempt < retries and (retry_429 or e.code != 429):
                 time.sleep(min(60.0, float(e.headers.get("retry-after") or 2 ** (attempt + 1))))
                 continue
             raise RuntimeError(f"HTTP {e.code} from {url.split('/')[2]}: {provider_error(body)}") from None
@@ -148,14 +174,16 @@ def transcribe(audio, engine="gemini-transcribe", language="bn", bias=True, mime
     def call(_req):
         if spec["provider"] == "groq":
             body, ctype = _multipart(config, audio, mime=mime)
-            raw = _http("https://api.groq.com/openai/v1/audio/transcriptions", body,
-                        {"Authorization": f"Bearer {_key('GROQ_API_KEY')}", "Content-Type": ctype})
+            raw = _with_key("GROQ_API_KEY", lambda k, r429: _http(
+                "https://api.groq.com/openai/v1/audio/transcriptions", body,
+                {"Authorization": f"Bearer {k}", "Content-Type": ctype}, retry_429=r429))
         else:
             body = json.dumps({"contents": [{"parts": [{"inlineData": {"mimeType": mime,
                                                                        "data": base64.b64encode(audio).decode()}}]}],
                                "generationConfig": {"audioTranscriptionConfig": config["audioTranscriptionConfig"]}})
-            raw = _http(f"{GEMINI}/models/{spec['model']}:generateContent", body.encode(),
-                        {"x-goog-api-key": _key("GEMINI_API_KEY"), "Content-Type": "application/json"})
+            raw = _with_key("GEMINI_API_KEY", lambda k, r429: _http(
+                f"{GEMINI}/models/{spec['model']}:generateContent", body.encode(),
+                {"x-goog-api-key": k, "Content-Type": "application/json"}, retry_429=r429))
         return raw, {"model": engine, "model_version": raw.get("modelVersion", spec["model"]),
                      "input_tokens": (raw.get("usageMetadata") or {}).get("promptTokenCount"), "output_tokens": None,
                      "cost_usd": None, "context_truncated": False}

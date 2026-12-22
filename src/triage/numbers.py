@@ -92,7 +92,8 @@ def located(text):
         if unit or is_digit:
             base, factor = BASE[unit] if unit else (None, 1)
             prev = out[-1] if out else None
-            if prev and prev[1] == i and base and prev[3] == base and prev[4] != unit:
+            # merge only a smaller unit after a larger one ("2 years 6 months"), so a repeated age is not added up
+            if prev and prev[1] == i and base and prev[3] == base and BASE[prev[4]][1] > factor:
                 prev[1], prev[2], prev[4] = j, prev[2] + value * factor, unit
             else:
                 out.append([i, j, value * factor, base, unit])
@@ -112,10 +113,13 @@ def parse(span, unit):
     (years or months).
     # ponytail: no relative dates ("since Friday") or 30-second breath counts; add when needed.
     """
-    hits = phrases(span or "")
-    if len(hits) != 1:
+    hits = {(v, base) for _, v, base in phrases(span or "")}
+    if not hits and unit == "doses" and span:
+        from .bangla import is_denial
+        return 0.0 if is_denial(span) else None  # "no vaccine yet" (bangla.quantity_spans offers such a clause)
+    if len(hits) != 1:  # none, or phrases that disagree; the same value said twice still counts
         return None
-    _, v, base = hits[0]
+    v, base = hits.pop()
     if unit == "months":
         return v if base == "months" else v / DAYS_PER_MONTH if base == "days" else None
     if unit == "days":

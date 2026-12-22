@@ -128,7 +128,7 @@ def transcribe(a):
 def live(a):
     from .live import serve
     serve(port=a.port, use_laya=not a.no_laya, rate_per_minute=a.rate, open_browser=a.open,
-          laya_checkpoint=a.laya_checkpoint, bert_checkpoint=a.bert_checkpoint, host=a.host)
+          laya_checkpoint=a.laya_checkpoint, bert_checkpoint=a.bert_checkpoint, host=a.host, lan=a.lan)
 
 
 def bench(a):
@@ -258,6 +258,8 @@ def main(argv=None):
     p.add_argument("--bert-checkpoint", help="fine-tuned plain encoder directory, e.g. mmBERT-small "
                                              "(default: TRIAGE_BERT_CHECKPOINT or none)")
     p.add_argument("--host", default="127.0.0.1", help="bind address; keep loopback outside a container")
+    p.add_argument("--lan", action="store_true", help="two-person call on the same Wi-Fi: serve HTTPS on this "
+                                                       "laptop's Wi-Fi address too (self-signed certificate)")
     p = cmd("asr-roundtrip", asr_roundtrip, "TTS -> STT round trip of a set's caregiver lines (WER, confusions)")
     p.add_argument("--set", default="scripts", choices=["probe", "probe-v1", "probe-v3", "scripts", "all"])
     p.add_argument("--engines", nargs="+", default=["groq-whisper-v3", "gemini-transcribe"])

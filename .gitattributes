@@ -1,2 +1,3 @@
 # Frozen held-out set: byte-exact on every checkout so data/bench/FROZEN.sha256 verifies.
 data/bench/probe_v3.yaml -text
+graphify-out/graph.json merge=graphify

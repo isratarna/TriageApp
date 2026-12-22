@@ -1,9 +1,9 @@
-// Health-worker page logic (hw.html). Run: node --test tests/js
+// Health-worker page logic (web/). Run: node --test tests/js
 import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  acceptReply, because, describeOverride, groupFindings, lookOf, nextAsk, numberText, ruleRef, statesOf, summaryText, urgencyRose,
+  acceptReply, applyReply, publicError, because, describeOverride, groupFindings, lookOf, nextAsk, numberText, readiness, ruleRef, sortByState, statesOf, summaryText, urgencyRose,
 } from "../../src/triage/live_static/hw-core.js";
 
 const t = (k) => k; // text key as its own text
@@ -102,4 +102,95 @@ test("summary text: decisions with rules, findings, numbers, open danger signs",
   assert.match(text, /age: not_stated/);
   assert.match(text, /danger_open: .*bleeding/);
   assert.doesNotMatch(text, /danger_open: .*convulsions/);
+});
+
+test("a reply older than the one shown is ignored; a higher level marks the rise", () => {
+  const reply = (seq, urgency) => ({ seq, decision: { available: true, urgency } });
+  let s = { shownSeq: null, result: null, rose: false, prevUrgency: null };
+  s = applyReply(s, reply(1, "HOME_CARE_CALLBACK"));
+  assert.equal(s.rose, false);
+  s = applyReply(s, reply(3, "GO_NOW"));
+  assert.equal(s.rose, true);
+  assert.equal(applyReply(s, reply(2, "FACILITY_24H")), s);
+  s = applyReply(s, { seq: 4, decision: { available: false } });
+  assert.equal(s.prevUrgency, "GO_NOW");
+  assert.equal(s.rose, false);
+});
+
+test("findings sort present, absent, not discussed, keeping order within each", () => {
+  const items = ["a", "b", "c", "d"].map((id) => ({ id }));
+  const sorted = sortByState(items, { a: "absent", b: "present", d: "present" });
+  assert.deepEqual(sorted.map((x) => x.id), ["b", "d", "a", "c"]);
+});
+
+test("readiness word for the header", () => {
+  const ok = { readers: { jev: { status: "ready" } }, decisions: { available: true }, stt_auto: { active: "gemini" } };
+  assert.equal(readiness(undefined), "checking");
+  assert.equal(readiness(null), "down");
+  assert.equal(readiness(ok), "ready");
+  assert.equal(readiness({ ...ok, stt_auto: { active: null } }), "no_mic");
+  assert.equal(readiness({ ...ok, decisions: { available: false } }), "not_ready");
+  assert.equal(readiness({ ...ok, readers: { jev: { status: "loading" } } }), "not_ready");
+});
+
+test("real calls: lines appear by time, neighbours of one speaker merge, and only caregiver lines or seeking back rescore", async () => {
+  const { linesAt, turnsFromLines, needsScore, groupCounts, clock } = await import("../../src/triage/live_static/hw-core.js");
+  const lines = [
+    { start: 1, speaker: "CG", text: "হ্যালো" }, { start: 2, speaker: "HW", text: "জ্বী" },
+    { start: 3, speaker: "HW", text: "বলুন" }, { start: 5, speaker: "CG", text: "তিন দিন জ্বর" },
+  ];
+  assert.deepEqual([0, 1, 2.5, 3, 99].map((x) => linesAt(lines, x)), [0, 1, 2, 3, 4]);
+  assert.deepEqual(turnsFromLines(lines, 4), [
+    { speaker: "CG", text: "হ্যালো", t: 1 }, { speaker: "HW", text: "জ্বী বলুন", t: 2 }, { speaker: "CG", text: "তিন দিন জ্বর", t: 5 }]);
+  assert.equal(turnsFromLines(lines, 3)[1].text, "জ্বী বলুন");
+  assert.equal(lines[1].text, "জ্বী"); // the call's own lines are not changed
+  const timed = [{ start: 0, end: 4, speaker: "CG", text: "এক দুই তিন চার" }];
+  assert.deepEqual([0, 1.5, 3.9, 4].map((x) => turnsFromLines(timed, 1, x)[0].text),
+    ["এক", "এক দুই", "এক দুই তিন চার", "এক দুই তিন চার"]); // words appear as the line is spoken
+  assert.equal(needsScore(lines, 1, 3), false); // only host lines arrived
+  assert.equal(needsScore(lines, 3, 4), true);
+  assert.equal(needsScore(lines, 4, 2), true); // seeking back
+  const counts = groupCounts([{ region: "BD", category: "Dengue" }, { region: "BD", category: "Dengue" }, { region: "Kolkata", category: "Measles" }, { region: "X", category: "Dengue" }]);
+  assert.equal(counts.BD.Dengue, 2);
+  assert.equal(counts.Kolkata.Measles, 1);
+  assert.equal(counts.BD.Other_Fever, 0);
+  assert.equal(clock(83.4), "1:23");
+});
+
+test("two-person call: the cutter ends an utterance at a pause, and ignores clicks and silence", async () => {
+  const { Cutter } = await import("../../src/triage/live_static/hw-core.js");
+  const block = (amp) => Float32Array.from({ length: 128 }, (_, i) => amp * Math.sin(i));
+  const ms = (n) => Math.round((n / 1000) * 16000 / 128); // blocks in n ms
+  const run = (cut, parts) => {
+    const out = [];
+    for (const [amp, dur] of parts) for (let i = 0; i < ms(dur); i += 1) { const u = cut.push(block(amp)); if (u) out.push(u.length); }
+    return out;
+  };
+  const cut = new Cutter();
+  assert.deepEqual(run(cut, [[0.001, 1000]]), []); // silence only
+  const got = run(cut, [[0.3, 1000], [0.001, 900]]); // one second of speech, then a pause
+  assert.equal(got.length, 1);
+  assert.ok(got[0] >= ms(1000) && got[0] <= ms(1000 + 900 + 200) + 1, String(got[0]));
+  assert.deepEqual(run(cut, [[0.3, 100], [0.001, 900]]), []); // a click is not an utterance
+  assert.equal(run(new Cutter({ maxMs: 2000 }), [[0.3, 4500]]).length, 2); // long speech is cut at maxMs
+});
+
+test("publicError never shows provider, key or .env names", () => {
+  assert.equal(publicError("no speech-to-text key: set GEMINI_API_KEY or GROQ_API_KEY in .env"), "err_not_ready");
+  assert.equal(publicError("the API key was rejected (HTTP 401/403): set a valid OPENROUTER_API_KEY"), "err_not_ready");
+  assert.equal(publicError("daily quota exhausted at generativelanguage.googleapis.com (Gemini Transcribe)"), "err_today_limit");
+  assert.equal(publicError("rate limit reached, slow down"), "err_busy");
+  assert.equal(publicError("Failed to fetch"), "server_down");
+  assert.equal(publicError("no such room (it may have ended)"), "no such room");
+});
+
+test("settleTurns: server text replaces the mic preview; a placeholder for silence goes; an edited turn is left", async () => {
+  const { settleTurns } = await import("../../src/triage/live_static/hw-core.js");
+  const a = { speaker: "CG", text: "জর আছে", t: 1 }, dots = { speaker: "HW", text: "…", t: 2 };
+  const turns = [a, dots];
+  assert.deepEqual(settleTurns(turns, a, " জ্বর  আছে ", 2000)[0], { speaker: "CG", text: "জ্বর আছে", t: 1 });
+  assert.equal(settleTurns(turns, a, "", 2000)[0].text, "জর আছে"); // server heard nothing: the preview stays
+  assert.deepEqual(settleTurns(turns, dots, "", 2000), [a]);
+  assert.equal(settleTurns(turns, { ...a }, "x", 2000), null); // edited meanwhile: a new object
+  assert.equal(settleTurns(turns, a, "abcdef", 3)[0].text, "abc");
 });

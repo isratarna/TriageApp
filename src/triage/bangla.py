@@ -64,7 +64,8 @@ def resources(path=PATH):
         }
     for q in data["quantity_context"]:
         r.quantity_context[q["id"]] = {"base": set(q["base"]), "words": [Cue.parse(w, r) for w in q["words"]],
-                                       "implies": q.get("implies"), "question_bn": q.get("question_bn")}
+                                       "implies": q.get("implies"), "question_bn": q.get("question_bn"),
+                                       "zero_after": [Cue.parse(w, r) for w in q.get("zero_if_denied_after", [])]}
     for v in data.get("asr_variants", []):
         g = dict(v.get("guards") or {})
         for k in ("next_in", "not_next", "not_prev"):
@@ -432,6 +433,35 @@ def lexical_reading(items, r=None):
     return {last.polarity: c, other: (1 - c) * 0.6, "not_discussed": (1 - c) * 0.4}
 
 
+def is_denial(text, r=None):
+    """A clause that is a bare "no" or holds a negator ("জি না", "টিকা দেওয়া হয়নি")."""
+    r = r or resources()
+    ws = r.words(text)
+    return bool(ws) and (tuple(ws) in r.no or any(r.is_negator(w) for w in ws))
+
+
+def _denied_span(part, ctx, hw_ctx, r):
+    """The words of `part` that deny the quantity's subject, verbatim, else None: the whole clause
+    if it is a bare "no" to a question about it, or a context word up to the negation that follows
+    it ("টিকাটা এখনো দেওয়া হয় নাই"; not "টিকা নেওয়ার পর থেকে কোনো অসুবিধা নেই", nor "কি না")."""
+    words = r.words(part)
+    if hw_ctx and tuple(words) in r.no:
+        return part.strip()
+    raw = [w for w in TOKEN_SPLIT.split(nfc(part)) if w]
+    if len(raw) != len(words):  # folding changed the word count: no verbatim span
+        return None
+    _, hedge_idx = _hedged(words, r)
+    for c in ctx["words"]:
+        for a, b in match_cue(c, words, r):
+            stop = min(len(words), b + r.max_after + 2)  # room for a verb phrase: দেওয়া হয় নাই
+            stop = next((j for j in range(b, stop) if words[j] in r.scope_breaks), stop)
+            j = next((j for j in range(b, stop) if j not in hedge_idx and r.is_negator(words[j])
+                      and words[j - 1] not in ("কি", "কী")), None)
+            if j is not None:
+                return " ".join(raw[a:j + 1])
+    return None
+
+
 def quantity_spans(turns, fid, phrases_fn, r=None):
     """Number phrases (from numbers.phrases) that fit a quantity finding: the right base unit, and
     a context word in the same clause or in the health worker's question just before. Latest
@@ -440,16 +470,20 @@ def quantity_spans(turns, fid, phrases_fn, r=None):
     ctx = r.quantity_context.get(fid)
     if not ctx:
         return []
-    hits, hw_ctx = [], False
+    hits, hw_ctx, zero_ok = [], False, False
     for t in turns:
         has_ctx = lambda text: any(match_cue(c, r.words(text), r) for c in ctx["words"])  # noqa: E731
+        zero_ok = zero_ok or any(match_cue(c, r.words(t["text"]), r) for c in ctx["zero_after"])
         if t["speaker"] == "HW":
             hw_ctx = has_ctx(t["text"])
             continue
         for part in CLAUSE_PUNCT.split(nfc(t["text"])):
+            n = len(hits)
             for span, _, base in phrases_fn(part):
                 if base in ctx["base"] or (base is None and hw_ctx):
                     hits.append((span, has_ctx(part) or hw_ctx))
+            if zero_ok and len(hits) == n and (z := _denied_span(part, ctx, hw_ctx, r)):
+                hits.append((z, True))  # "no" to "was the vaccine given?": 0, by numbers.parse
         hw_ctx = False
     hits.reverse()
     return [s for s, ok in hits if ok] + [s for s, ok in hits if not ok]

@@ -24,6 +24,11 @@ class Parse(unittest.TestCase):
             with self.subTest(span=span):
                 self.assertIsNone(parse(span, unit))
 
+    def test_repeated_age_is_not_added_up(self):
+        # a real call: the caregiver says the age, the health worker repeats it two ways (was read as 90 months)
+        self.assertAlmostEqual(parse("দুই বছর ছয় মাস দুই বছর ছয় মাস আড়াই বছর", "months"), 30)
+        self.assertIsNone(parse("২ বছর ৩ মাস, ২ বছর", "months"))  # two different ages: not determined
+
     def test_age_in_days(self):
         self.assertAlmostEqual(parse("১৫ দিন", "months"), 15 / (365.25 / 12))
 

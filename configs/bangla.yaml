@@ -278,6 +278,9 @@ quantity_context:
     question_bn: "হামের টিকা কয়টা দেওয়া হয়েছে?"
     base: [count]
     words: [টিকা, টীকা, ডোজ, ভ্যাকসিন, vaccine, dose, doses, tika, এমআর, mr]
+    # A denial is 0 doses (numbers.parse) once one of these words has been said in the call, so a
+    # "no" about a COVID vaccine is not read as 0 MR doses.
+    zero_if_denied_after: [হাম, এমআর, এম আর, mr, measles, rubella, রুবেলা, মিজেলস]
     source: {author: engineer draft, reviewed_by: TODO}
     status: PENDING_CLINICIAN_REVIEW
   - id: respiratory_rate

@@ -12,7 +12,7 @@
 
 ## 1. Objective
 
-Build a web application that helps a health worker during a phone call with a child's caregiver. While the call goes on, the system:
+Build a demo web application that helps a health worker during a phone call with a child's caregiver. It has four modes: **real calls** from our dataset (audio plays, transcript appears in time), **type**, **speak**, and a **two-person call** between two laptops (`webapp_spec.md`, section 7.6). While the call goes on, the system:
 
 1. reads the conversation and records, for 23 symptoms, whether each is **present**, **absent** or **not discussed**, and extracts 4 numbers (age, days of fever, vaccine doses, breaths per minute);
 2. applies guideline rules to decide **isolation** (suspected measles: yes/no) and **urgency** (`GO_NOW`, `FACILITY_24H`, `HOME_CARE_CALLBACK`);
@@ -26,14 +26,17 @@ Build a web application that helps a health worker during a phone call with a ch
 ## 2. System architecture
 
 ```
-┌──────────────────────────┐
-│ Browser (frontend)       │  call screen, microphone, results
-└────────────┬─────────────┘
-             │ HTTPS, same origin, JSON / WAV
-┌────────────▼─────────────┐
-│ Backend (FastAPI)        │  python -m triage live
+┌──────────────────────────┐        ┌──────────────────────────┐
+│ Browser, laptop A        │◄──────►│ Browser, laptop B        │  two-person call only:
+│ call screen, mic, player │ WebRTC │ (same Wi-Fi, HTTPS)      │  audio goes browser to browser
+└────────────┬─────────────┘ audio  └────────────┬─────────────┘
+             │ same origin: JSON / WAV / WebSocket │
+┌────────────▼────────────────────────────────────▼┐
+│ Backend (FastAPI) on laptop A                    │  python -m triage live
 │                          │
-│  1. Speech to text       │──► offline recogniser (local)  or  Groq / Gemini (online)
+│  0. Real-call library    │    DEMO_CALLS_DIR (dataset repo calls/) + demo_labels.jsonl
+│  0. Call rooms           │    WebSocket: WebRTC set-up + shared turns
+│  1. Speech to text       │──► Gemini first, Groq Whisper as backup (online, free keys)
 │  2. Reader "jev"         │──► Jev API (OpenRouter or TypeSafe)
 │  3. Number parsing       │    src/triage/numbers.py
 │  4. Rules engine         │    src/triage/engine.py + configs/rules.yaml
@@ -45,11 +48,12 @@ Build a web application that helps a health worker during a phone call with a ch
 
 | Layer | Technology | Status |
 |---|---|---|
-| Frontend | HTML, CSS, JavaScript (or a framework built to static files) | To build (spec: `webapp_spec.md`) |
+| Frontend | HTML, CSS, JavaScript (or a framework built to static files) | Call screen exists (React in `web/`, built to `live_static/hw/`); the four modes to build (spec: `webapp_spec.md`) |
 | Backend | Python, FastAPI, Uvicorn | Exists; changes in section 5 |
 | Reading model | Jev `jev-1.13` through OpenRouter or TypeSafe | Exists (`src/triage/adapters.py`, class `Jev`) |
 | Rules | YAML, 19 rules with guideline quotes | Exists (`configs/rules.yaml`) |
-| Speech to text | Offline Conformer-CTC (sherpa-onnx) or Groq Whisper / Gemini | Exists (`src/triage/speech.py`, `localasr.py`) |
+| Speech to text | Gemini (`gemini-transcribe`) first, Groq Whisper (`groq-whisper-v3`) as backup | Done (`src/triage/speech.py`, `live.py` `stt_auto`; B9) |
+| Demo calls | 1,061 real calls: mp3 + timed transcript, from the dataset repo `bengali-patient-calls-dataset` | Audio downloaded into its `calls/` folder; labels and ranking to build (B10) |
 
 ---
 
@@ -148,18 +152,19 @@ The backend:
 
 | Item | Setting |
 |---|---|
-| API key | `OPENROUTER_API_KEY=...` in `.env` at the repository root (`wt-t11/.env`). Values in `.env` override the machine's environment. Never commit it |
-| Local models | Start with `--no-laya` and without `--bert-checkpoint`, so no local model loads and no GPU or large RAM is needed |
+| API key | `OPENROUTER_API_KEY=...` in `.env` at the repository root (`TriageApp/.env`). Values in `.env` override the machine's environment. Never commit it |
+| Startup flag | Start with `--no-laya` (see the command below), so the server runs Jev only and needs no GPU or large RAM |
 | Rate limit | `--rate 60` (requests per minute, whole server) |
-| Speech | `LOCAL_ASR_DIR` for the offline recogniser, or `GROQ_API_KEY` / `GEMINI_API_KEY` |
+| Speech | `GEMINI_API_KEY` and `GROQ_API_KEY` (free keys) |
+| Demo calls | `DEMO_CALLS_DIR=E:\Research\Med Dataset Build\bengali-patient-calls-dataset\calls` |
+| Port | `--port 8600` (Windows reserves 8710–8809 on this laptop, so 8765 fails) |
 
 Start command (Windows, PowerShell):
 
 ```powershell
-cd "E:\Projects\Realtime Triage\wt-t11"
+cd "E:\Projects\TriageApp"
 $env:PYTHONPATH = "src"
-$env:LOCAL_ASR_DIR = "E:/Projects/asr"
-& "E:\Projects\Realtime Triage\realtime-triage\.venv312\Scripts\python.exe" -m triage live --no-laya --port 8765
+& "E:\Projects\Realtime Triage\realtime-triage\.venv312\Scripts\python.exe" -m triage live --no-laya --port 8600
 ```
 
 Check: `GET /api/status` shows `readers.jev.status = "ready"` with detail `typesafe/jev-1.13-20260917 via openrouter`.
@@ -170,12 +175,18 @@ Check: `GET /api/status` shows `readers.jev.status = "ready"` with detail `types
 |---|---|---|---|
 | B1 | Return the rules that fired (`fired: [{id, then, source}]`), matched against committed findings and parsed numbers; an unknown number counts as not fired | `LiveService.decisions()` in `src/triage/live.py` | The screen must name the rule and page behind each decision |
 | B2 | Serve the new frontend as the main page | `create_app()` static mount | One origin for page and API |
-| B3 | Show only the `jev` reader to users; keep others for internal comparison | `/api/status` or frontend | One clear reading model |
+| B3 | Use only the `jev` reader | `/api/status` or frontend | One reading model |
 | B4 | **Cache policy:** the cache stores every request (the conversation text) and response as plain JSON in `cache/jev/`. Decide: keep it for the length of a call only and delete it after, or encrypt it with a retention limit. Don't remove it outright, because the replay in step 4 relies on it to avoid paying again for earlier turns | `src/triage/cache.py` | Call text on disk is personal data |
-| B5 | **Consent and data agreement** in place of the current `no_patient_data` flag: the caller's words are sent to OpenRouter and TypeSafe. Record consent per call, and have a data processing agreement with the provider | `ScoreRequest`, `data.assert_shareable`, frontend start screen | Conversation text leaves the organisation |
+| B5 | **Done 22 Dec. Remove the `no_patient_data` attestation** from the server and the page, and the consent checkbox from the start screen. Plan changed (22 Dec 2026): no consent step for the demo | `ScoreRequest`, `data.assert_shareable`, `/api/stt` header check, frontend start screen | The demo plays real calls on purpose |
 | B6 | **Spending limit:** a daily cost cap, using `cost_usd` from each call record; stop Jev calls and show a clear message when it is reached. Also set a limit in the OpenRouter dashboard | `live.py` | Protects against runaway cost |
 | B7 | **Logs without call text:** check that `logs/` and error messages don't contain transcripts | `cache.py` (`LOG_PATH`), `live.py` | Same reason as B4 |
 | B8 | Per-user rate limits and login, **only if the system is hosted for several users** | `live.py` | The current limiter is one bucket for the whole server |
+
+| B9 | **Speech auto-pick (done 22 Dec):** `engine=auto` uses Gemini first and Groq Whisper v3 when Gemini fails, runs out of keys or takes more than 8 s; Gemini then rests 60 s. Comma-separated key lists rotate on 401/403/429. `stt_auto` in `/api/status` | `src/triage/speech.py`, `live.py` | Free keys are slow or rate-limited at times |
+| B10 | **Speaker labels and ranking (done 22 Dec)**, once, saved: `scripts/label_demo_calls.py` sends several calls per Gemini request, labels each line HW (host) or CG (caller), splits lines that hold both, scores each call 0–10 (back-and-forth first, then symptoms, a child as a bonus) and writes `calls/demo_labels.jsonl`. Resumable; checks that the text is unchanged | new script | The demo needs speakers and a best-first list |
+| B11 | **Real-call API (done 22 Dec):** `GET /api/calls`, `/api/calls/{id}`, `/api/calls/{id}/audio`, read-only from `DEMO_CALLS_DIR` | `live.py` | Mode 1 |
+| B12 | **Call rooms (done 22 Dec):** in-memory rooms over plain HTTP: create, join, send (WebRTC set-up, turns, leave), and an events feed each browser polls every 0.5 s. Each laptop scores; the Jev cache answers the second identical request | `live.py` | Mode 4 |
+| B13 | **Same-Wi-Fi access (done 22 Dec):** a `--lan` flag binds to the Wi-Fi address, adds it to the host and origin allow-lists, and serves HTTPS with a self-signed certificate made once | `live.py`, `create_app()` | Laptop B's mic needs HTTPS |
 
 Each change gets a unit test in `tests/`. B1 has to pass the reference call in section 10.
 
@@ -183,14 +194,17 @@ Each change gets a unit test in `tests/`. B1 has to pass the reference call in s
 
 ## 6. Frontend work
 
-Full specification: **`webapp_spec.md`**. With Jev, the one difference is the request body:
+Full specification: **`webapp_spec.md`**. Every score request uses `"reader": "jev"`.
 
-```json
-{"reader": "jev", "turns": [...], "window": null, "seq": 7, ...}
-```
+| # | Work | Spec |
+|---|---|---|
+| F1 | Done. Start screen: mode picker (Real calls · Type · Speak · Two-person call), Jev and speech status, no consent box | 7.1 |
+| F2 | Done. Real calls: group picker, ranked list, audio player; lines appear in time on the HW or CG side; seeking rescores | 7.6 mode 1 |
+| F3 | Done. Type and Speak: HW/CG toggle; Speak uses `engine=auto` and shows the active engine; optional auto-add at pauses | 7.6 modes 2–3 |
+| F4 | Done (tested in two browser tabs; still to test on two laptops). Two-person call: create or join a room, pick a role, WebRTC audio, each laptop transcribes its own mic, shared turns | 7.6 mode 4 |
 
 Main screens:
-1. **Start:** consent for the call, system status (Jev ready, speech ready), language EN/বাংলা.
+1. **Start:** pick a mode (real calls, type, speak, two-person call); system status (Jev ready, speech engine in use); language EN/বাংলা.
 2. **Call screen:**
    - the conversation, with microphone and text input;
    - isolation and urgency, with the rule and page behind each;
@@ -212,11 +226,10 @@ Display requirements:
 
 | Engine | Where it runs | Note |
 |---|---|---|
-| `local-conformer` | On the backend machine, offline | Audio stays on the server. Needs `LOCAL_ASR_DIR` and sherpa-onnx |
-| `groq-whisper-v3`, `-turbo` | Groq (online) | Audio goes to Groq |
-| `gemini-transcribe` | Google (online) | Audio goes to Google; low free quota |
+| `gemini-transcribe` | Google (online) | Free key; low free quota |
+| `groq-whisper-v3` | Groq (online) | Free key; per-minute and per-day limits; backup only |
 
-**Recommendation:** use `local-conformer`, so only the text goes to Jev and the audio never leaves the server.
+**Choice (22 Dec 2026): Gemini first, Groq Whisper v3 as the backup (B9).** Measured on real calls: Groq was 2–4 times faster but lost symptom words (জ্বর heard as "জোজ"); `groq-whisper-v3-turbo` was worse still. Groq takes over only when Gemini is slow (more than 8 s), rate-limited or failing. The offline recogniser is not used. Real calls (mode 1) use the dataset's own transcript, so they need no speech-to-text.
 
 The transcribed text is editable before it is sent for reading. This matters: speech recognition errors are the main cause of missed symptoms (section 9).
 
@@ -246,11 +259,13 @@ Measured on 110 real Bangla test calls (`docs/benchmarks.md`):
 
 | Measure | Jev |
 |---|---|
-| Macro-F1, clean transcripts | **0.906** [0.855, 0.941] (best of all readers tested) |
+| Macro-F1, clean transcripts | **0.906** [0.855, 0.941] |
 | Macro-F1, 15% of words garbled (simulated speech errors) | 0.844 [0.780, 0.893] |
 | Macro-F1 on real recogniser output | Not measured: that text is not de-identified, so it was not sent to hosted models |
 | Time per request | 368 ms median, 820 ms at p90 (network included) |
 | Cost | $0.157 per 1,000 requests ($0.042 per million input tokens, output free) |
+
+**Speech-to-text and labelling:** $0 on free Gemini and Groq keys, within their limits. Labelling and ranking the 1,061 demo calls (B10) is a one-off run on the free Gemini key.
 
 **Cost estimate:** one request per caregiver turn. A call with 10 caregiver turns ≈ 10 requests ≈ $0.0016. 1,000 such calls a day ≈ $1.6 a day. The cost grows with call length, because each request carries the whole conversation.
 
@@ -279,7 +294,7 @@ Expected:
 - urgency `GO_NOW` (URG-PH-13);
 - next question: remaining danger signs.
 
-This output was confirmed on the local model. **Run it once on Jev and record the result as the Jev baseline.**
+**Run it once on Jev and record the result as the Jev baseline.**
 
 Checks:
 1. `/api/status` reports Jev ready with the pinned build.
@@ -292,6 +307,7 @@ Checks:
 8. No transcript text appears in logs (B7); cached call text follows the policy in B4.
 9. Existing test suites still pass: `python -m unittest discover -s tests -v` and `node --test tests/js/*.test.mjs`.
 10. A native speaker reviews the Bangla interface text.
+11. Real calls, Type, Speak and the two-person call each pass the mode checks in `webapp_spec.md`, section 10 (checks 11–15).
 
 ---
 
@@ -299,10 +315,11 @@ Checks:
 
 | Stage | Setup |
 |---|---|
-| **1. Single workstation** | Backend on the health worker's computer at `127.0.0.1`; frontend served by the same backend. Needs internet only for Jev. No GPU |
-| **2. Shared server** (optional) | Adds: HTTPS, login, the domain added to the host and origin allow-list in `create_app()`, `POST /api/rules` and upload endpoints removed or restricted, per-user limits (B8). Audio is uploaded to the server; with `local-conformer` it goes no further |
+| **1. Single workstation** | Backend on the health worker's computer at `127.0.0.1`; frontend served by the same backend. Needs internet for Jev and speech. No GPU |
+| **1b. Two laptops, same Wi-Fi** (now) | Laptop A runs the backend with `--lan` (B13); laptop B opens `https://<A's Wi-Fi address>:8600` and accepts the self-signed certificate once. Public Wi-Fi often blocks laptops from reaching each other: use a phone hotspot |
+| **2. Shared server, over the internet** (later) | Adds: HTTPS, login, the domain added to the host and origin allow-list in `create_app()`, `POST /api/rules` and upload endpoints removed or restricted, per-user limits (B8). Audio is uploaded to the server and passed to Gemini or Groq; a TURN relay is needed for calls across networks |
 
-Hardware for stage 1: any recent laptop with Chrome or Edge. Jev runs remotely, so the machine only runs the offline speech recogniser, the rules and the web server.
+Hardware for stage 1: any recent laptop with Chrome or Edge. Jev and speech-to-text run remotely, so the machine only runs the rules and the web server.
 
 ---
 
@@ -313,8 +330,9 @@ Hardware for stage 1: any recent laptop with Chrome or Edge. Jev runs remotely, 
 | 0. Access | OpenRouter (or TypeSafe) account, API key, spending limit in the dashboard, data agreement started | Key in `.env`; `/api/status` shows Jev ready |
 | 1. Baseline | Run the reference call and a few demo calls (`/api/scripts`) on Jev; record findings, decisions, time and cost | Jev baseline note |
 | 2. Backend | Changes B1–B7, each with a test | Merged backend changes |
-| 3. Frontend | Screens per `webapp_spec.md`, with `reader: "jev"` | Working call screen |
-| 4. Speech | Offline recogniser connected; edit-before-send | Spoken turns scored end to end |
+| 3. Real calls | Audio download (done 22 Dec), labels and ranking (B10), real-call API (B11), player (F2) | A real call plays with live results |
+| 4. Speech | Gemini/Groq auto-pick (B9), Type and Speak modes (F3) | Spoken turns scored end to end |
+| 4b. Two-person call | Rooms (B12), same-Wi-Fi HTTPS (B13), call screen (F4); tried on two laptops | Two people talk and see live results |
 | 5. Verification | Section 10 checks | Signed-off checklist |
 | 6. Go-live gates | Section 13 | Release decision |
 
@@ -326,9 +344,9 @@ Before the system is used on real calls:
 
 1. **Clinical review:** a clinician reviews and approves the 19 rules and the danger-sign list. Today the rules are approved by the project lead (`PI_APPROVED`), and the danger-sign list (`safety_class` in `findings.yaml`) is still marked as a placeholder.
 2. **Data protection:**
-   - caller consent;
-   - a data processing agreement with OpenRouter and TypeSafe;
+   - a data processing agreement with OpenRouter and TypeSafe, and with Google and Groq for speech;
    - cache and log policy applied (B4, B7).
+   - (Caller consent was dropped from the demo plan on 22 Dec 2026; real use would need it back.)
 3. **Over-triage accepted:** the service accepts the over-triage rate in section 9, or the rules are tuned and measured again.
 4. **Speech quality:** the error rate on real recogniser text is measured on de-identified calls with Jev.
 
@@ -338,10 +356,14 @@ Before the system is used on real calls:
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Jev API unavailable or slow | No new readings during a call | Show the error, keep the call. Optional fallback reader: `bert` (local mmBERT-small, 0.858 macro-F1, offline) |
+| Jev API unavailable or slow | No new readings during a call | Retries (section 3.4); show the error and keep the call |
 | Model build changes at the provider | Pinned build rejected; reading stops | Planned upgrade: change the pin, rerun section 10 |
-| Conversation text sent to a third party | Privacy and legal exposure | Consent, data agreement, cache and log policy (B4–B7) |
-| Speech recognition errors | Missed symptoms | Offline recogniser, editable text, health worker checks the transcript |
+| Conversation text and voice sent to third parties | Privacy and legal exposure | Data agreements, cache and log policy (B4, B7) |
+| Free speech quota runs out mid-demo | Speak and two-person modes stop transcribing | Auto-fallback to the other engine (B9); real calls need no speech-to-text |
+| Wi-Fi blocks laptop-to-laptop traffic | Two-person call cannot connect | Phone hotspot; later a TURN relay |
+| Echo between the two laptops | Turns appear twice | Headphones or separate rooms |
+| YouTube videos taken down | Some calls have no audio | Skipped; shown as unavailable |
+| Speech recognition errors | Missed symptoms | Editable text; the health worker checks the transcript |
 | Over-triage | More referrals than needed | Monitor; tune rules after clinical review |
 | `HOME_CARE_CALLBACK` read as "safe" | Under-care | Wording and grey colour in the UI; never shown as safe |
 | Cost growth on long calls | Higher bills | Daily cap (B6), dashboard limit, optional `window` (last N turns) |

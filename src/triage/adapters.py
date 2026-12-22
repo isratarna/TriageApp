@@ -19,6 +19,7 @@ import urllib.error
 from pathlib import Path
 import urllib.request
 
+from .bangla import quantity_spans
 from .cache import cached_call, provider_error
 from .config import _unfilled, require
 from .llm import complete_json
@@ -207,6 +208,8 @@ class ModelExtractor:
         for fid in fids:
             if self.registry[fid]["answer_type"] == "choice3":
                 questions[fid] = self.q.finding(fid)
+            elif (fit := quantity_spans(turns, fid, phrases)) and not phrases(fit[0]):
+                readings[fid] = {"span": fit[0]}  # the latest statement is a denial ("no vaccine yet"): 0, by code
             elif found := candidates(text)[:26]:
                 questions[fid], options[fid] = self.q.quantity(fid, found)
             else:
