@@ -1,7 +1,7 @@
-# Graph Report - TriageApp  (2026-12-23)
+# Graph Report - TriageApp  (2026-12-27)
 
 ## Corpus Check
-- 193 files · ~379,562 words
+- 193 files · ~375,932 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 28 file(s) not represented in the graph (top: .jsonl 13, (none) 6, .lock 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9e4316f8`
+- Built from commit: `64e8dfc0`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -223,22 +223,22 @@
 4. `wire()` - 42 edges
 5. `App()` - 34 edges
 6. `service()` - 29 edges
-7. `expect` - 28 edges
-8. `SmartExtractor` - 28 edges
-9. `client()` - 28 edges
-10. `value` - 27 edges
+7. `SmartExtractor` - 28 edges
+8. `client()` - 28 edges
+9. `expect` - 28 edges
+10. `ConfigError` - 27 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `ci()` --indirect_call--> `rows()`  [INFERRED]
-  src/triage/experiment.py → experiments/build_pool_v4.py
+- `Escalation` --uses--> `Engine`  [INFERRED]
+  tests/test_state.py → src/triage/engine.py
+- `UpdateRules` --uses--> `Engine`  [INFERRED]
+  tests/test_state.py → src/triage/engine.py
+- `Numbers` --uses--> `BertReader`  [INFERRED]
+  tests/test_bert_baseline.py → src/triage/bert_baseline.py
+- `Decisions` --uses--> `Engine`  [INFERRED]
+  tests/test_live.py → src/triage/engine.py
 - `child()` --uses--> `BertReader`  [INFERRED]
   experiments/cpu_speed.py → src/triage/bert_baseline.py
-- `run()` --uses--> `CostCap`  [INFERRED]
-  experiments/english_data.py → src/triage/gen_pool.py
-- `one()` --indirect_call--> `judge_chat()`  [INFERRED]
-  experiments/english_data.py → src/triage/gen_pool.py
-- `main()` --uses--> `BertReader`  [INFERRED]
-  experiments/export_mobile.py → src/triage/bert_baseline.py
 
 ## Import Cycles
 - 2-file cycle: `experiments/lindvall/bench.py -> experiments/lindvall/score.py -> experiments/lindvall/bench.py`
@@ -922,17 +922,17 @@ Nodes (23): askQuestion(), clearForOpen(), closeRecording(), currentSpeaker(), d
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `load_registry()` connect `__main__.py` to `numbers.py`, `random`, `sys`, `test_bert_baseline.py`, `.ask`, `Pages`, `PositionBiased`, `pathlib`, `Decision`, `triage/bench.py`, `gen_pool.py`, `live.py`, `bert_baseline.py`, `english_data.py`, `json`, `finetune.py`, `ConfigError`, `RegistryValidation`, `service`, `real_remote.py`, `triage_study.py`, `experiment.py`, `PaidReader`, `main`?**
-  _High betweenness centrality (0.022) - this node is a cross-community bridge._
+- **Why does `create_app()` connect `create_app` to `live.py`?**
+  _High betweenness centrality (0.015) - this node is a cross-community bridge._
 - **What connects `PYTHONIOENCODING`, `PYTHONUNBUFFERED`, `PYTHONIOENCODING` to the rest of the system?**
   _5 weakly-connected nodes found - possible missing edges._
 - **Should `value` be split into smaller, more focused modules?**
   _Cohesion score 0.024691358024691357 - nodes in this community are weakly interconnected._
-- **Why does `Selector` connect `Selector` to `Engine`, `harness.py`, `require`, `live.py`, `selector`, `json`, `LiveService`, `experiment.py`, `ConfigError`?**
-  _High betweenness centrality (0.009) - this node is a cross-community bridge._
+- **Why does `load_registry()` connect `__main__.py` to `numbers.py`, `random`, `sys`, `test_bert_baseline.py`, `.ask`, `Pages`, `PositionBiased`, `pathlib`, `Decision`, `triage/bench.py`, `gen_pool.py`, `live.py`, `bert_baseline.py`, `english_data.py`, `json`, `finetune.py`, `ConfigError`, `RegistryValidation`, `service`, `real_remote.py`, `triage_study.py`, `experiment.py`, `PaidReader`, `main`?**
+  _High betweenness centrality (0.014) - this node is a cross-community bridge._
 - **Should `app.js` be split into smaller, more focused modules?**
   _Cohesion score 0.09815078236130868 - nodes in this community are weakly interconnected._
-- **Why does `Decision` connect `Decision` to `Engine`, `harness.py`, `engine.py`, `json`?**
-  _High betweenness centrality (0.008) - this node is a cross-community bridge._
+- **Why does `LiveService` connect `LiveService` to `require`, `ModelExtractor`, `live.py`, `Jev`, `run`, `localasr.py`, `PositionBiased`, `Laya`, `Selector`, `.stt_order`, `BertReader`, `experiment.py`, `ConfigError`?**
+  _High betweenness centrality (0.013) - this node is a cross-community bridge._
 - **Should `hw-core.js` be split into smaller, more focused modules?**
   _Cohesion score 0.08305647840531562 - nodes in this community are weakly interconnected._
