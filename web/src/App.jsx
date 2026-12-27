@@ -71,7 +71,7 @@ export default function App() {
   const seq = useRef(0);
   const mic = useRef(null);
   const focusNext = useRef(null); // a selector to focus once the next render is on screen
-  const shownLines = useRef(0); // real call: how many of its lines are on screen
+  const saidLines = useRef(0); // real call: how many of its lines have been said in full
 
   const t = useMemo(() => makeT(() => lang), [lang]);
   const findings = status?.findings ?? [];
@@ -121,7 +121,8 @@ export default function App() {
   // ------------------------------------------------------------ call actions
 
   function rescore(next) {
-    if (jev.status !== "ready" || !next.some((x) => x.speaker === "CG")) return;
+    if (!next.some((x) => x.speaker === "CG")) { scheduler.current.reset(); setScore(NO_SCORE); setBusy(false); return; } // nothing said: no result
+    if (jev.status !== "ready") return;
     setBusy(true);
     setError(null);
     seq.current += 1;
@@ -167,8 +168,7 @@ export default function App() {
     setTurns(next);
     setEditing(null);
     focus("#text"); // the deleted row's buttons are gone
-    if (next.some((x) => x.speaker === "CG")) rescore(next);
-    else { scheduler.current.reset(); setScore((p) => ({ ...p, result: null })); setBusy(false); }
+    rescore(next);
   }
 
   function openCall(m, next = []) {
@@ -187,7 +187,7 @@ export default function App() {
       if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
       scheduler.current.reset();
       setScore(NO_SCORE); setBusy(false); setError(null);
-      shownLines.current = 0;
+      saidLines.current = 0;
       setReal(data);
       openCall("real", []);
       focus("#player");
@@ -196,16 +196,15 @@ export default function App() {
     }
   }
 
-  /** Real call: the audio's time decides which lines are on screen; a new caregiver line or a seek back rescores. */
+  /** Real call: the audio's time decides which lines are on screen; a finished caregiver line or a seek back rescores. */
   function onTime(time) {
-    const n = linesAt(real.lines, time);
-    setTurns(turnsFromLines(real.lines, n, time)); // words appear as they are said
-    const from = shownLines.current;
+    setTurns(turnsFromLines(real.lines, linesAt(real.lines, time), time)); // words appear as they are said
+    const n = linesAt(real.lines, time, "end"); // the reader gets a line once it has been said, never ahead of the audio
+    const from = saidLines.current;
     if (n === from) return;
-    shownLines.current = n;
-    const next = turnsFromLines(real.lines, n); // the reader still gets each whole line when it starts
-    if (!next.some((x) => x.speaker === "CG")) { scheduler.current.reset(); setScore(NO_SCORE); setBusy(false); return; }
-    if (needsScore(real.lines, from, n)) rescore(next);
+    saidLines.current = n;
+    if (n < from) { scheduler.current.reset(); setScore(NO_SCORE); setBusy(false); } // that result belongs to a later moment
+    if (needsScore(real.lines, from, n)) rescore(turnsFromLines(real.lines, n));
   }
 
   /** Two-person call: the room's shared turns replace ours; a new caregiver turn rescores (both laptops score the

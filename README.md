@@ -43,8 +43,15 @@ pip install -e ".[live,dev]"
 Ask the team for the `.env` file and put it in the project folder. It is never committed. It holds:
 
 - the API keys for speech-to-text and for the reading model;
-- `DEMO_CALLS_DIR`: the `calls` folder of the dataset repository, for the real-call mode;
+- `DEMO_CALLS_DIR`: the `calls` folder of the dataset repository, read by the two real-call scripts;
 - optionally `TRIAGE_DAILY_CAP_USD`: the most the reading model may cost in a day (default 1 USD).
+
+For the real-call mode, make the cleaned calls once (needs ffmpeg). The app never plays the originals, because callers
+say their name and home town in them:
+
+```
+python scripts/cut_identity.py
+```
 
 Start the app and open http://127.0.0.1:8600 in Chrome or Edge:
 
@@ -68,6 +75,18 @@ It prints an `https://` address for laptop B. Laptop B must be on the same Wi-Fi
 - On laptop A, create a room and read out the 4-digit code. On laptop B, join with that code and pick the other role.
 - Wear headphones, so each microphone hears only its own speaker.
 
+## Put it online (Render, free)
+
+`render.yaml` describes the service and `Dockerfile` builds it. In the [Render dashboard](https://dashboard.render.com),
+choose **New > Blueprint**, pick this repository and fill in the three API keys. Render makes up the password: copy
+`TRIAGE_PASSWORD` from the service's **Environment** page. The browser asks for it once; any user name works.
+
+- The free service sleeps after 15 quiet minutes. The next visit takes about a minute to open.
+- "Real calls" is empty online: the recordings stay off the server.
+- Every restart, including waking from sleep, forgets the day's spending, so `TRIAGE_DAILY_CAP_USD` is not a firm limit
+  there. Set a credit limit on the OpenRouter key itself.
+- A two-person call still needs both laptops on one Wi-Fi.
+
 ## Project layout
 
 | Path | What it is |
@@ -78,6 +97,7 @@ It prints an `https://` address for laptop B. Laptop B must be on the same Wi-Fi
 | `src/triage/live_static/hw-core.js`, `hw-text.js` | Page logic and all page text (English and Bangla) |
 | `configs/` | Findings, decision rules, Bangla word lists, practice scripts |
 | `scripts/label_demo_calls.py` | Labels each line of the real calls as HW or CG and ranks the calls. Writes `demo_labels.jsonl` in the dataset's `calls` folder |
+| `scripts/cut_identity.py` | Cuts callers' names and places out of the real calls, audio and transcript, using the reviewed list in `data/call_cuts.json`. Writes `data/real/calls` (git-ignored) |
 | `webapp_spec.md` | Full description of the screens and the API |
 | `tests/` | Python and JavaScript tests |
 
@@ -107,5 +127,4 @@ npm run build    # writes src/triage/live_static/hw/; commit it
 - The rules, findings and Bangla word lists are drafts. All are pending review by a clinician.
 - Speech-to-text and the reading model are online services, so the conversation text leaves the computer. Use
   recorded or role-played calls only.
-- The two-person call works on one Wi-Fi network. Over the internet it would also need a public address, a real
-  certificate, logins and a relay server.
+- The two-person call works on one Wi-Fi network. Over the internet it would also need a relay server.

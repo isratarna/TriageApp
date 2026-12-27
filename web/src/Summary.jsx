@@ -1,10 +1,10 @@
 // End of call: the decision, what was found, what was not asked, and the transcript; "Copy as text" copies summaryText.
 import { AlertTriangle, ArrowLeft, Check, Copy, RotateCcw, Stethoscope, User, X } from "lucide-react";
-import { DANGER, numberText, statesOf } from "@static/hw-core.js";
+import { DANGER, numberText, statesOf, verdict } from "@static/hw-core.js";
 import { IsoTile, UrgencyTile } from "./CallView.jsx";
 
 export default function Summary({ t, label, findings, score, turns, copied, canBack, onCopy, onBack, onClear }) {
-  const d = score.result?.decision;
+  const d = verdict(score.result?.decision);
   const states = statesOf(score.result);
   const choice = findings.filter((f) => f.answer_type === "choice3");
   const by = (st) => choice.filter((f) => states[f.id] === st);
@@ -27,7 +27,7 @@ export default function Summary({ t, label, findings, score, turns, copied, canB
       <p className="hint" aria-live="polite">{copied}</p>
 
       <div className="decision two">
-        <UrgencyTile t={t} d={d} rose={false} />
+        <UrgencyTile t={t} label={label} d={d} rose={false} />
         <IsoTile t={t} d={d} />
       </div>
 

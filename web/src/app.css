@@ -386,6 +386,7 @@ html:lang(en) .call .tile-value { letter-spacing: -0.02em; }
 .call .tile.pending { background: transparent; border-style: dashed; box-shadow: none; color: var(--slate); }
 .call .tile.pending .tile-value { color: #a9b4c0; }
 .call .urgency.lvl-GO_NOW { background: var(--go); border-color: var(--go); color: #fff; --glow: rgb(179 38 30 / 0.45); }
+.call .urgency.lvl-UNSURE { border: 2px dashed var(--slate); color: var(--ink); }
 .call .urgency.lvl-FACILITY_24H { background: var(--facility); border-color: #dba014; color: var(--ink); --glow: rgb(242 176 30 / 0.55); }
 .call .urgency.lvl-HOME_CARE_CALLBACK { background: var(--home); border-color: var(--home); color: #fff; --glow: rgb(63 122 82 / 0.45); }
 .call .iso.yes { background: var(--navy); border-color: var(--navy); color: var(--cream); }
@@ -492,6 +493,7 @@ html:lang(en) .call .tile-value { letter-spacing: -0.02em; }
 .call .timeline li { display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; }
 .call .timeline .dot { width: 0.6rem; height: 0.6rem; }
 .call .timeline .lvl-GO_NOW .dot { background: var(--go); }
+.call .timeline .lvl-UNSURE .dot { border: 2px dashed var(--slate); }
 .call .timeline .lvl-FACILITY_24H .dot { background: var(--facility); }
 .call .timeline .lvl-HOME_CARE_CALLBACK .dot { background: var(--home); }
 .call .why > .hint:last-child { margin-top: 1rem; }

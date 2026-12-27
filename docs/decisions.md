@@ -530,3 +530,15 @@ Numbers: `docs/benchmarks.md` T24 recognisers.
   so the PI has to say where the test audio may be transcribed. It should be the calls' own clips: the saved text used in T2 covers
   more than the call.
 - **Reader used:** the C8 control, not the final model. The choice was not repeated with the final model.
+
+## Web app: "Not sure yet" instead of "Go now" on doubt alone (project owner, 27 Dec 2026)
+
+Jev read all 1,006 real calls after every caregiver line. In 106 of them the page showed "Go now" with no danger sign recorded: small
+probabilities on several signs added up. Many were false ("জি?"), some were real warnings ("মুখে কোনো খাবার নিচ্ছে না").
+
+- **The page now shows "Not sure yet" and the sign most in doubt, and asks about that sign next.** Once it was asked about and is still in
+  doubt, "Go now" shows. A recorded danger sign or a met rule still shows "Go now" at once.
+- **Cost:** a real emergency that Jev only half heard turns red one answer later.
+- Only the page changes. The engine, the rules, the loss matrix and every experiment are as before; `urgency` in the API stays `GO_NOW`.
+- **Same day, also page only:** no level before a symptom is mentioned; a recorded sign is dropped when a later reading of the whole call is
+  at least 95% sure it was never mentioned (an engineer's value, not clinical).

@@ -315,6 +315,74 @@ class Decisions(unittest.TestCase):
             self.assertIn(d["next_question"], {"a", "b", "rash", "q", None})
             self.assertTrue(c.get("/api/status").json()["decisions"]["available"])
 
+    def test_no_verdict_until_a_symptom_is_heard(self):
+        class Doubtful(FakeReader):
+            """As Jev on a bare "হ্যাঁ" (27 Dec 2026): a small doubt on every sign, none of them mentioned."""
+            def read(self, turns, fids):
+                out, records = super().read(turns, fids)
+                for r in out.values():
+                    if r.get("not_discussed", 0) > 0.5:
+                        r.update(present=0.3, absent=0.05, not_discussed=0.65)
+                return out, records
+        svc = service()
+        svc.readers["jev"] = Doubtful(svc.registry)
+        ask = lambda *t: client(svc).post("/api/score", json={"reader": "jev", "turns": turns(*t)}).json()["decision"]  # noqa: E731
+        d = ask("হ্যাঁ")
+        self.assertEqual((d["urgency"], d["heard"]), ("GO_NOW", False))  # doubts alone add up: the page must not show it
+        self.assertIsNotNone(d["next_question"])                         # but the next question is still offered
+        d = ask("হ্যাঁ", "convulsions")
+        self.assertEqual((d["urgency"], d["heard"]), ("GO_NOW", True))   # a stated danger sign shows at once
+        self.assertEqual([x["heard"] for x in d["timeline"]], [False, True])
+
+    def test_a_doubted_sign_is_asked_about_first(self):
+        class Unsure(FakeReader):  # as Jev on "শ্বাসকষ্ট এন্ড জ্বর কোনোভাবেই কন্ট্রোল করা যাচ্ছে না" (real call, 27 Dec 2026)
+            def read(self, turns, fids):
+                out, records = super().read(turns, fids)
+                out["breathing_difficulty"] = {"present": 0.36, "absent": 0.03, "not_discussed": 0.61}
+                return out, records
+        svc = service()
+        svc.readers["jev"] = Unsure(svc.registry)
+        ask = lambda t: client(svc).post("/api/score", json={"reader": "jev", "turns": t}).json()["decision"]  # noqa: E731
+        d = ask(turns("জ্বর"))
+        self.assertEqual((d["urgency"], d["fired"], d["next_question"]), ("GO_NOW", [], "breathing_difficulty"))
+        self.assertEqual(d["unsure_about"], "breathing_difficulty")      # the page shows "Not sure yet"
+        d = ask([*turns("জ্বর"), {"speaker": "HW", "text": "বাচ্চার কি শ্বাস নিতে কষ্ট হচ্ছে?"}, {"speaker": "CG", "text": "জানি না"}])
+        self.assertNotEqual(d["next_question"], "breathing_difficulty")  # asked once, never twice
+        self.assertIsNone(d["unsure_about"])                             # asked and still in doubt: GO_NOW stands
+        self.assertEqual([x["unsure_about"] for x in d["timeline"]], ["breathing_difficulty", None])
+        d = ask(turns("convulsions"))
+        self.assertNotEqual(d["next_question"], "breathing_difficulty")  # a recorded danger sign: the usual order
+        self.assertIsNone(d["unsure_about"])                             # and GO_NOW at once
+
+    def test_a_misread_greeting_does_not_stay_for_the_whole_call(self):
+        class Misread(FakeReader):  # as Jev on "হ্যাঁ আমরা ।" and the lines after it (real call, 27 Dec 2026)
+            later = 1.0
+            def read(self, turns, fids):
+                out, records = super().read(turns, fids)
+                nd = 0.57 if len(turns) == 2 else self.later
+                out["convulsions"] = {"present": 1 - nd, "absent": 0.0, "not_discussed": nd}
+                return out, records
+        reader = Misread(load_registry())
+        ask = lambda **kw: client(service(reader=reader)).post("/api/score", json={  # noqa: E731
+            "reader": "jev", "turns": turns("হ্যাঁ আমরা ।", "জ্বর"), **kw}).json()["decision"]
+        self.assertEqual(ask()["findings"]["convulsions"], "not_discussed")
+        self.assertEqual(ask(window=2)["findings"]["convulsions"], "present")  # part of the call: its words may be gone
+        reader.later = 0.8
+        self.assertEqual(ask()["findings"]["convulsions"], "present")          # not sure: a danger sign stays
+
+    def test_doubts_name_the_sign_that_raised_the_urgency(self):
+        read = lambda p: {"present": p, "absent": 0.0, "not_discussed": 1 - p}  # noqa: E731
+        rules = {"urgency_rules": [{"when": {f: "present"}} for f in ("convulsions", "bleeding", "fast_breathing", "rash")]}
+        record = {"findings": dict.fromkeys(("convulsions", "bleeding", "fast_breathing", "cough"), "not_discussed") | {"rash": "present"},
+                  "readings": {"convulsions": read(0.32), "bleeding": read(0.01), "fast_breathing": read(0.1),
+                               "cough": read(0.5), "rash": read(0.9), "age": {"span": None}}}
+        self.assertEqual(live.urgency_doubts(rules, record), ["convulsions", "fast_breathing"])
+
+    def test_a_vague_mention_counts_as_heard(self):
+        record = {"findings": {"convulsions": "not_discussed"},
+                  "readings": {"convulsions": {"present": 0.3, "absent": 0.3, "not_discussed": 0.4}, "age": {"span": None}}}
+        self.assertTrue(live.symptom_heard(record))
+
     def test_a_question_group_offers_only_signs_not_answered_yet(self):
         svc = client(service())
         ask = lambda *t: svc.post("/api/score", json={"reader": "lexical", "turns": list(t), "no_patient_data": True}).json()["decision"]  # noqa: E731
@@ -659,7 +727,7 @@ if __name__ == "__main__":
 
 
 class DemoCalls(unittest.TestCase):
-    """/api/calls: the ranked real-call library, read from DEMO_CALLS_DIR; calls without audio are left out."""
+    """/api/calls: the ranked real-call library, read only from the cleaned folder; calls without audio are left out."""
 
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp())
@@ -676,9 +744,9 @@ class DemoCalls(unittest.TestCase):
                 f.write(json.dumps({"id": cid, "region": region, "category": cat, "score": score, "turns": 4,
                                     "duration_sec": 30.0, "audio_file": rel, "summary": "s", "child": False,
                                     "reason": "r", "lines": [{"start": 1.0, "end": 2.0, "speaker": "CG", "text": "জ্বর"}]}) + "\n")
-        self.env = mock.patch.dict(os.environ, {"DEMO_CALLS_DIR": str(self.dir)})
-        self.env.start()
-        self.addCleanup(self.env.stop)
+        p = mock.patch.object(live, "DEMO_CALLS", self.dir)
+        p.start()
+        self.addCleanup(p.stop)
         self.c = client(service())
 
     def test_ranked_and_only_with_audio(self):
@@ -696,7 +764,8 @@ class DemoCalls(unittest.TestCase):
             self.assertIn(self.c.get(f"/api/calls/{bad}/audio").status_code, (404, 422), bad)
 
     def test_not_configured(self):
-        with mock.patch.dict(os.environ, {"DEMO_CALLS_DIR": ""}):
+        # the raw dataset still holds callers' names: naming it in .env must not make the app serve it
+        with mock.patch.object(live, "DEMO_CALLS", self.dir / "none"), mock.patch.dict(os.environ, {"DEMO_CALLS_DIR": str(self.dir)}):
             self.assertEqual(self.c.get("/api/calls").json(), {"calls": [], "configured": False})
 
 
@@ -743,3 +812,25 @@ class Rooms(unittest.TestCase):
         body = {"role": "HW"}
         self.assertEqual(lan.post("/api/room", json=body, headers={"origin": "https://192.168.1.20:8600"}).status_code, 200)
         self.assertEqual(lan.post("/api/room", json=body, headers={"origin": "https://evil.example"}).status_code, 403)
+
+    def test_public_host_needs_the_password(self):
+        host = "triage.onrender.com"
+        with self.assertRaises(SystemExit):
+            live.create_app(service(), 8765, public_host=host)
+        web = TestClient(live.create_app(service(), 8765, public_host=host, password="পাস:word"), base_url=f"https://{host}")
+        self.assertEqual(web.get("/api/health").status_code, 200)  # the host's probe has no password
+        for path in ("/", "/lab", "/api/status", "/api/calls", "/static/hw-core.js"):
+            r = web.get(path)
+            self.assertEqual(r.status_code, 401, path)
+            self.assertIn("Basic", r.headers["www-authenticate"])
+        body = {"role": "HW"}
+        self.assertEqual(web.post("/api/room", json=body).status_code, 401)
+        for bad in ("Basic", "Basic !", "Basic eA==", "Bearer x"):
+            self.assertEqual(web.get("/", headers={"authorization": bad}).status_code, 401, bad)
+        self.assertEqual(web.get("/", auth=("anyone", "wrong")).status_code, 401)
+        web.auth = ("anyone", "পাস:word".encode())
+        self.assertEqual(web.get("/").status_code, 200)
+        self.assertEqual(web.get("/api/status").json()["lan_url"], f"https://{host}/")
+        self.assertEqual(web.post("/api/room", json=body, headers={"origin": f"https://{host}"}).status_code, 200)
+        self.assertEqual(web.post("/api/room", json=body, headers={"origin": "https://evil.example"}).status_code, 403)
+        self.assertEqual(web.get("/", headers={"host": "evil.example"}).status_code, 400)

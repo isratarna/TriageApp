@@ -11,14 +11,18 @@ Security model (local research tool):
 - Host allow-list (DNS rebinding), same-origin checks on POST (a web page elsewhere cannot spend
   API credit), JSON-only bodies with a size cap, strict request schemas, a rate limit, and a
   Content-Security-Policy that allows only this origin.
+- On a public host (Render sets RENDER_EXTERNAL_HOSTNAME) every page and API call needs the password in
+  TRIAGE_PASSWORD (HTTP Basic, any user name); the server refuses to start there without one.
 - No consent step (removed 22 Dec 2026 for the demo). Spoken text is sent to the reader and cached on disk (cache/live-*/, kept
   TRIAGE_CACHE_HOURS hours, default 12); logs/ hold no transcript text.
 """
+import base64
 import importlib.util
 import json
 import re
 import logging
 import os
+import secrets
 import shutil
 import threading
 import time
@@ -55,13 +59,15 @@ MAX_UPLOAD = 100 * 1024 * 1024  # one recording, any supported format
 AUTO_STT = ("gemini-transcribe", "groq-whisper-v3")
 AUTO_WAIT_S = 8.0   # main engine slower than this: the backup gets the same audio
 AUTO_REST_S = 60.0  # after the main engine fails or is late, it is skipped this long
+# real calls with names and places cut out (scripts/cut_identity.py); never point this at the raw dataset
+DEMO_CALLS = ROOT / "data" / "real" / "calls"
 DEMO_GROUPS = ("Dengue", "Measles", "Seasonal_Fever", "Other_Fever")  # the dataset repo's own grouping
 CALL_ID = r"^[A-Za-z0-9_-]{6,20}_[0-9]{2}$"
 # Two-person call rooms (B12): in memory only, so a restart ends every call; nothing is written to disk
 ROOM_CODE, ROOM_TOKEN = r"^[0-9]{4}$", r"^[0-9a-f]{32}$"
 ROOM_MAX, ROOM_IDLE_S, ROOM_EVENTS = 20, 3 * 3600, 3000
 UPLOADS = ROOT / "runs" / "live-uploads"  # git-ignored; one folder per recording, deleted from the page
-MAX_TURNS, MAX_TEXT = 200, 2000
+MAX_TURNS, MAX_TEXT = 200, 4000  # the longest line in the real calls has 3,385 characters
 CONFIG_FILES = ("findings.yaml", "rules.yaml", "analysis.yaml", "prompts.yaml", "lexicon.yaml")
 RULES_FILE = CONFIG_DIR / "rules.yaml"  # editable from the page (Settings > Clinical rules)
 FINDINGS_FILE = CONFIG_DIR / "findings.yaml"  # editable from the page too (safety classes, wording)
@@ -206,6 +212,7 @@ MEDICINE_WORDS = ("সিরাপ", "ওষুধ", "ঔষধ", "নাপা"
                   "medicine", "syrup")
 FOOD_WORDS = ("খাবার", "ভাত", "পানি", "দুধ", "স্যালাইন", "যা খায়", "যা খাচ্ছে", "কিছুই", "কিছু খা",
               "food", "water", "milk")
+NEVER_MENTIONED = 0.95  # engineer's value, not clinical: P(not discussed) in the whole call that drops a recorded sign
 MEDICINE_ONLY = ("vomits_everything", "persistent_vomiting", "unable_to_drink_or_breastfeed")
 
 
@@ -220,19 +227,36 @@ class MedicineGate:
     """A reader whose vomiting / not-drinking readings are held open when only medicine was talked about."""
 
     def __init__(self, reader):
-        self.reader, self.moved = reader, []
+        self.reader, self.moved = reader, {}  # moved: {finding: P(present) as read}
 
     def __getattr__(self, name):
         return getattr(self.reader, name)
 
     def read(self, turns, fids):
         readings, records = self.reader.read(turns, fids)
-        self.moved = [f for f in MEDICINE_ONLY if readings.get(f, {}).get("present")] if medicine_only(turns) else []
+        self.moved = {f: readings[f]["present"] for f in MEDICINE_ONLY
+                      if readings.get(f, {}).get("present")} if medicine_only(turns) else {}
         if self.moved:
             readings = {**readings, **{f: {"present": 0.0, "absent": readings[f]["absent"],
                                            "not_discussed": readings[f]["not_discussed"] + readings[f]["present"]}
                                        for f in self.moved}}
         return readings, records
+
+
+def urgency_doubts(rules, record):
+    """The unrecorded findings the reader doubted most (at most three): what raised the urgency when no rule fired."""
+    used = {f for r in rules["urgency_rules"] for f in r["when"]}
+    p = {f: r["present"] for f, r in record["readings"].items()
+         if f in used and "present" in r and record["findings"][f] != "present"}
+    top = sorted(p, key=p.get, reverse=True)[:3]
+    return top[:1] + [f for f in top[1:] if p[f] >= 0.05]
+
+
+def symptom_heard(record):
+    """Was any symptom talked about by this turn: recorded, or more likely mentioned than not in the latest reading?
+    Before that ("হ্যালো", "হ্যাঁ") a reader's small doubts about every danger sign can add up to GO_NOW."""
+    return (any(s != "not_discussed" for s in record["findings"].values())
+            or any(r.get("not_discussed", 1) < 0.5 for r in record["readings"].values()))
 
 
 class LiveService:
@@ -415,15 +439,45 @@ class LiveService:
         if not study.rules["isolate_rules"] and not study.rules["urgency_rules"]:
             return {"available": False, "reason": "no decision rules in configs/rules.yaml yet"}
         from .harness import Pipeline, replay
+        from .state import CallState
         from .voi import Selector
         bare = lambda s: normalize_transcript(s).strip(" ?।.")  # speech recognition may end a question with "।"
         question_of = {bare(f["question_bn"]): f["id"] for f in self.status()["findings"] if f["question_bn"]}
 
+        class WholeCallState(CallState):
+            """state.py keeps a recorded sign because its words may have left the window. Here every reading covers the
+            whole call, so a sign read as never mentioned was a misreading ("হ্যাঁ আমরা" as convulsions): drop it."""
+            def update(self, readings):
+                for f, r in readings.items():
+                    if (r.get("not_discussed", 0) >= NEVER_MENTIONED and f not in reader.moved
+                            and self.findings[f]["state"] == "present"):
+                        self.findings[f] = {"state": "not_discussed", "p": dict(r)}
+                return super().update(readings)
+
         class Live(Pipeline):
+            def new_call(self, dialogue=None, card=None):
+                super().new_call(dialogue, card)
+                if window is None:
+                    self.state = WholeCallState(self.registry, self.params)
+
             def add_turn(self, speaker, text, t=None):  # a suggested question that was put to the caregiver is not suggested again
                 super().add_turn(speaker, text, t)
                 if speaker == "HW" and bare(text) in question_of:
                     self.mark_asked(question_of[bare(text)])
+
+            def after_caregiver_turn(self):  # what unsure_about needs to know as of this turn
+                return {**super().after_caregiver_turn(), "asked": set(self.asked), "moved": dict(reader.moved)}
+
+        def unsure_about(r):
+            """The sign to ask about when only doubt says GO_NOW: no urgency rule met, no danger sign recorded. None once that
+            sign was asked about and is still in doubt: then GO_NOW stands."""
+            if (r["decision"]["urgency"] != "GO_NOW" or any(o.startswith("go_now:") for o in r["decision"]["overrides"])
+                    or any(x["then"] for x in fired_rules(study.rules, r["findings"], r["quantities"]))):
+                return None
+            # a sign said about medicine only (MedicineGate) comes before any doubt: the caregiver did speak of it
+            spoken = [f for f, p in r["moved"].items() if p >= study.params.get("danger_commit_threshold")]
+            top = next((f for f in [*spoken, *urgency_doubts(study.rules, r)] if r["findings"][f] == "not_discussed"), None)
+            return top if top not in r["asked"] else None
 
         system = Live("live", lambda d, c: reader, study.engine, study.registry, study.params, window,
                           Selector(study.engine, study.registry, study.params, "voi", "voi", study.seed, groups=True))
@@ -441,7 +495,14 @@ class LiveService:
         voi = sorted(({"finding": f, "voi": round(float(v), 4), "p_change": round(float(c), 4),
                        "members": groups.get(f)} for f, (v, c) in last["voi"].items()), key=lambda x: -x["voi"])
         threshold = study.params.get("voi_stop_threshold")
-        if last["next_question"] in groups and last["decision"]["urgency"] != "GO_NOW":
+        next_question = last["next_question"]
+        members = [f for f in groups.get(next_question, [])
+                   if last["findings"].get(f) == "not_discussed" and f not in system.asked]
+        doubted = unsure_about(last)
+        if doubted:
+            next_question, members = doubted, []
+            why = "the reader suspects this sign but is not sure"
+        elif last["next_question"] in groups and last["decision"]["urgency"] != "GO_NOW":
             why = "danger signs are asked first, one at a time, until the call is urgent"
         elif last["next_question"] is not None:
             why = ("highest value of information" if any(x["p_change"] >= threshold for x in voi)
@@ -453,17 +514,19 @@ class LiveService:
                    f"(best {max(x['p_change'] for x in voi):.3f})")
         el_iso, el_urg = study.engine.option_losses(last["decision"]["p_isolate"], last["decision"]["p_urgency"])
         overrides = [*last["decision"]["overrides"], *(f"medicine_only:{f}" for f in reader.moved)]
-        return {"available": True, **last["decision"], "overrides": overrides, "escalate": last["escalate"],
+        return {"available": True, "heard": symptom_heard(last), **last["decision"], "overrides": overrides, "escalate": last["escalate"],
                 "expected_loss": {"isolate": el_iso, "urgency": el_urg},
-                "next_question": last["next_question"], "next_question_reason": why, "voi": voi[:8],
+                "next_question": next_question, "next_question_reason": why, "voi": voi[:8],
                 # still unanswered, in the order of the rules file: the page asks the first one
-                "next_question_members": [f for f in groups.get(last["next_question"], [])
-                                          if last["findings"].get(f) == "not_discussed" and f not in system.asked],
+                "next_question_members": members,
                 "findings": last["findings"],
+                "unsure_about": doubted,  # the page shows "Not sure yet" and this sign instead of GO_NOW
+                "doubts": urgency_doubts(study.rules, last),
                 "fired": fired_rules(study.rules, last["findings"], last["quantities"]),
                 "timeline": [{"turn": r["turn"], "urgency": r["decision"]["urgency"],
                               "isolate": r["decision"]["isolate"], "p_isolate": r["decision"]["p_isolate"],
-                              "p_urgency": r["decision"]["p_urgency"], "next_question": r["next_question"]}
+                              "p_urgency": r["decision"]["p_urgency"], "next_question": r["next_question"],
+                              "heard": symptom_heard(r), "unsure_about": unsure_about(r)}
                              for r in records]}
 
     # ------------------------------------------------------------ spending cap
@@ -588,16 +651,12 @@ class LiveService:
             raise HTTPException(409, f"{left} recording(s) could not be deleted: stop playback and try again")
         return {"deleted": len(folders)}
 
-    def demo_dir(self):
-        d = os.environ.get("DEMO_CALLS_DIR")
-        return Path(d) if d else None
-
     def demo_calls(self):
-        """{id: row} of demo_labels.jsonl (written by scripts/label_demo_calls.py) whose audio is on disk, best first
-        within each region and disease group. Read-only: the dataset folder is never written."""
-        d = self.demo_dir()
-        f = d / "demo_labels.jsonl" if d else None
-        if not f or not f.is_file():
+        """{id: row} of demo_labels.jsonl (written by scripts/cut_identity.py) whose audio is on disk, best first
+        within each region and disease group."""
+        d = DEMO_CALLS
+        f = d / "demo_labels.jsonl"
+        if not f.is_file():
             return {}
         st = f.stat()
         if self._demo_key != (st.st_mtime_ns, st.st_size):
@@ -616,7 +675,7 @@ class LiveService:
         r = self.demo_calls().get(cid)
         if not r:
             raise HTTPException(404, "no such demo call (or its audio is not downloaded)")
-        d = self.demo_dir().resolve()
+        d = DEMO_CALLS.resolve()
         path = (d / r["audio_file"]).resolve()
         if d not in path.parents:
             raise HTTPException(404, "no such demo call")
@@ -639,7 +698,6 @@ class LiveService:
         room["events"].append({"n": len(room["events"]), "t": round(time.monotonic() - room["started"], 1), **ev})
 
     def room_create(self, role):
-        import secrets
         with self._rooms_lock:
             self._room_gc()
             if len(self._rooms) >= ROOM_MAX:
@@ -656,7 +714,6 @@ class LiveService:
             del self._rooms[c]
 
     def room_join(self, code, role):
-        import secrets
         with self._rooms_lock:
             room, _ = self._room(code)
             if role in room["tokens"].values():
@@ -764,13 +821,31 @@ class LiveService:
                 "limits": {"max_turns": MAX_TURNS, "max_text": MAX_TEXT, "per_minute": self.limiter.capacity}}
 
 
-def create_app(service, port, lan_ip=None):
+def password_ok(header, password):
+    """Does this Authorization header (HTTP Basic, any user name) carry the password?"""
+    try:
+        sent = base64.b64decode(header.removeprefix("Basic "))
+    except ValueError:
+        return False
+    return secrets.compare_digest(sent.partition(b":")[2], password.encode())
+
+
+def create_app(service, port, lan_ip=None, public_host=None, password=None):
+    if public_host and not password:
+        raise SystemExit("set TRIAGE_PASSWORD: a public server without a password lets anyone spend the API keys")
     app = FastAPI(title="Fever-rash triage: live test", docs_url=None, redoc_url=None, openapi_url=None)
     hosts = [*LOOPBACK, *([lan_ip] if lan_ip else [])]  # --lan: this laptop's Wi-Fi address too (B13)
     origins = {f"{scheme}://{h}:{port}" for h in hosts for scheme in ("http", "https")}
+    if public_host:  # HTTPS on the default port, ended by the hosting service
+        hosts.append(public_host)
+        origins.add(f"https://{public_host}")
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
+        if (password and request.url.path != "/api/health"  # the hosting service's probe sends no password
+                and not password_ok(request.headers.get("authorization", ""), password)):
+            return JSONResponse({"error": "password required"}, status_code=401,
+                                headers={"WWW-Authenticate": 'Basic realm="triage", charset="UTF-8"'})
         if request.method not in ("GET", "HEAD", "POST"):
             return JSONResponse({"error": "method not allowed"}, status_code=405)
         if request.method == "POST":
@@ -830,7 +905,8 @@ def create_app(service, port, lan_ip=None):
         ready = [n for n, st in service.reader_state.items() if st.get("status") == "ready"]
         return {"ok": bool(ready), "readers_ready": ready, "uptime_s": round(time.time() - service.started, 1)}
 
-    lan_url = f"https://{lan_ip}:{port}/" if lan_ip else None  # the address laptop B opens
+    # the address laptop B opens
+    lan_url = f"https://{public_host}/" if public_host else f"https://{lan_ip}:{port}/" if lan_ip else None
 
     @app.get("/api/status")
     def status():
@@ -894,7 +970,7 @@ def create_app(service, port, lan_ip=None):
     @app.get("/api/calls")
     def demo_calls():
         listing = [{k: v for k, v in r.items() if k != "lines"} for r in service.demo_calls().values()]
-        return {"calls": listing, "configured": service.demo_dir() is not None}
+        return {"calls": listing, "configured": DEMO_CALLS.is_dir()}
 
     @app.get("/api/calls/{cid}")
     def demo_call(cid: str = PathParam(pattern=CALL_ID)):
@@ -970,7 +1046,8 @@ def serve(port=8765, use_laya=True, rate_per_minute=60, open_browser=False, laya
     import uvicorn
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     ip = wifi_ip() if lan else None
-    app = create_app(LiveService(use_laya, rate_per_minute, laya_checkpoint, bert_checkpoint), port, lan_ip=ip)
+    app = create_app(LiveService(use_laya, rate_per_minute, laya_checkpoint, bert_checkpoint), port, lan_ip=ip,
+                     public_host=os.environ.get("RENDER_EXTERNAL_HOSTNAME"), password=os.environ.get("TRIAGE_PASSWORD"))
     if lan:  # two-person call on the same Wi-Fi: HTTPS on every address of this laptop
         cert, key = tls_files(ip)
         print(f"Two-person call: laptop A opens https://127.0.0.1:{port}/ ; laptop B opens https://{ip}:{port}/\n"
@@ -985,7 +1062,7 @@ def serve(port=8765, use_laya=True, rate_per_minute=60, open_browser=False, laya
     print(f"Live test: {url}  (Chrome or Edge; Ctrl+C to stop)")
     if open_browser:
         threading.Timer(1.5, webbrowser.open, [url]).start()
-    # Loopback only by default. host=0.0.0.0 is for the container image, whose port must still be
-    # published to the host's loopback (docker run -p 127.0.0.1:8765:8765): the Host allow-list
-    # keeps refusing any other name.
+    # Loopback only by default. host=0.0.0.0 is for the container image: run locally, its port must still be
+    # published to the host's loopback (docker run -p 127.0.0.1:8765:8765); on Render, the Host allow-list
+    # admits only the service's own name, behind the password.
     uvicorn.run(app, host=host, port=port, log_level="info", server_header=False, proxy_headers=False)

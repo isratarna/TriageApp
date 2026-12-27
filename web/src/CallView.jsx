@@ -2,22 +2,23 @@
 // left and the findings / reasons on the right. It presents /api/score; it decides nothing.
 import { useEffect, useRef, useState } from "react";
 import {
-  AlertTriangle, ArrowLeft, Building2, Check, CircleDashed, CornerDownLeft, Headphones, House, KeyRound, Keyboard,
+  AlertTriangle, ArrowLeft, Building2, Check, CircleDashed, CircleHelp, CornerDownLeft, Headphones, House, KeyRound, Keyboard,
   Loader2, Mic, Minus, Pause, PhoneOff, Play, ShieldAlert, ShieldCheck, Siren, Stethoscope, User, Users, X,
 } from "lucide-react";
 import { questionFor } from "@static/core.js";
 import {
-  DANGER, because, clock, describeOverride, groupFindings, lookOf, nameOf, nextAsk, numberText, ruleRef, sortByState,
-  statesOf,
+  DANGER, because, clock, describeOverride, groupFindings, levelOf, lookOf, nameOf, nextAsk, numberText, ruleRef, sortByState,
+  statesOf, verdict,
 } from "@static/hw-core.js";
 
 const MODE_ICON = { type: Keyboard, speak: Mic, room: Users, real: Headphones };
-const LEVEL_ICON = { GO_NOW: Siren, FACILITY_24H: Building2, HOME_CARE_CALLBACK: House };
+const LEVEL_ICON = { GO_NOW: Siren, UNSURE: CircleHelp, FACILITY_24H: Building2, HOME_CARE_CALLBACK: House };
 const STATE_ICON = { present: Check, absent: X, unknown: CircleDashed };
 
 export default function CallView(p) {
-  const { t, score, busy, error, mode } = p;
+  const { t, label, score, busy, error, mode } = p;
   const d = score.result?.decision;
+  const shown = verdict(d); // what to ask next is still offered while there is no verdict to show
   const err = error && [error.key, error.why].filter(Boolean).map(t).join(" ");
   const ModeIcon = MODE_ICON[mode] ?? Keyboard;
   const title = p.real ? p.real.summary : t(mode === "room" ? "mode_room" : "the_call");
@@ -57,15 +58,15 @@ export default function CallView(p) {
 
       <div className="decision">
         <div className="decision-live" aria-live="polite" aria-atomic="true">
-          <UrgencyTile t={t} d={d} rose={score.rose} />
-          <IsoTile t={t} d={d} />
+          <UrgencyTile t={t} label={label} d={shown} rose={score.rose} />
+          <IsoTile t={t} d={shown} />
         </div>
         <AskTile {...p} d={d} canAsk={!p.real && mode !== "room"} />
       </div>
 
       <div className="call-grid">
         <Conversation {...p} />
-        <SidePanel {...p} d={d} result={score.result} />
+        <SidePanel {...p} d={shown} result={score.result} />
       </div>
     </section>
   );
@@ -78,7 +79,7 @@ function Elapsed({ since }) {
 }
 
 /** The loudest thing on screen. Remounts when the level changes, so a rise pulses once. */
-export function UrgencyTile({ t, d, rose }) {
+export function UrgencyTile({ t, label, d, rose }) {
   if (!d?.available) {
     return (
       <div className="tile urgency pending">
@@ -88,11 +89,13 @@ export function UrgencyTile({ t, d, rose }) {
       </div>
     );
   }
-  const Icon = LEVEL_ICON[d.urgency] ?? Siren;
+  const level = levelOf(d);
+  const Icon = LEVEL_ICON[level] ?? Siren;
   return (
-    <div key={d.urgency} className={`tile urgency lvl-${d.urgency}${rose ? " pulse" : ""}`}>
+    <div key={level} className={`tile urgency lvl-${level}${rose ? " pulse" : ""}`}>
       <span className="tile-label"><Icon aria-hidden="true" />{t("urgency")}</span>
-      <strong className="tile-value">{t(d.urgency)}</strong>
+      <strong className="tile-value">{t(level)}</strong>
+      {d.unsure_about && <span className="tile-note">{t("unsure_ask").replace("{x}", label(d.unsure_about))}</span>}
       {rose && <span className="rose">▲ {t("rose")}</span>}
     </div>
   );
@@ -213,7 +216,7 @@ function Player({ t, call, onTime }) {
   const [playing, setPlaying] = useState(false);
   const [now, setNow] = useState(0);
   const [dur, setDur] = useState(call.duration_sec ?? 0);
-  const time = (e) => { setNow(e.currentTarget.currentTime); onTime(e.currentTarget.currentTime); };
+  const time = ({ currentTarget: a }) => { setNow(a.currentTime); onTime(a.ended ? Infinity : a.currentTime); }; // a last line's end can lie past the clip
   const toggle = () => { const a = audio.current; if (a.paused) a.play(); else a.pause(); };
   return (
     <div className="player">
@@ -358,7 +361,7 @@ function Why({ t, d, label }) {
     const b = because(d, which);
     if (b.kind === "rules") return b.rules.map((r) => <Rule key={r.id} t={t} rule={r} />);
     if (b.kind === "overrides") return b.items.map((o) => <p key={o} className="override">{describeOverride(o, t, label)}</p>);
-    if (b.kind === "uncertain") return <p>{`${t("why_uncertain")}: ${b.items.map((x) => nameOf(x, t, label)).join(", ")}`}</p>;
+    if (b.kind === "uncertain" || b.kind === "unsure") return <p>{`${t(`why_${b.kind}`)}: ${b.items.map((x) => nameOf(x, t, label)).join(", ")}`}</p>;
     return <p className={b.kind === "home" ? "home-note" : "hint"}>{t(b.kind === "home" ? "home_not_safe" : "why_none")}</p>;
   };
   const others = (d.overrides ?? []).map((o) => describeOverride(o, t, label));
@@ -376,10 +379,10 @@ function Why({ t, d, label }) {
       )}
       <h3>{t("timeline")}</h3>
       <ol className="timeline">
-        {(d.timeline ?? []).map((x) => (
-          <li key={x.turn} className={`lvl-${x.urgency}`} title={t(x.urgency)}>
+        {(d.timeline ?? []).filter(verdict).map((x) => (
+          <li key={x.turn} className={`lvl-${levelOf(x)}`} title={t(levelOf(x))}>
             <span className="dot" aria-hidden="true" />
-            {`${t("turn")} ${x.turn + 1} · ${t(x.urgency)}${x.isolate ? ` · ${t("isolate_short")}` : ""}`}
+            {`${t("turn")} ${x.turn + 1} · ${t(levelOf(x))}${x.isolate ? ` · ${t("isolate_short")}` : ""}`}
           </li>
         ))}
       </ol>

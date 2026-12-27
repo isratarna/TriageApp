@@ -6,6 +6,7 @@ import {
   fmtQuantity, pickVoice, punctuate, questionFor, restartDelay, simulatedSegments, sttError, toRequestTurns, ttsChunks,
   turnAt, wer,
 } from "./core.js";
+import { levelOf } from "./hw-core.js";
 import { TIPS, makeT } from "./i18n.js";
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1276,27 +1277,31 @@ function renderDecision(d) {
       h("p", { class: "hint small", text: `Reason: ${d.reason}` })));
     return;
   }
-  const u = d.urgency;
-  const prev = d.timeline?.length > 1 ? d.timeline[d.timeline.length - 2] : null; // previous caregiver turn
+  const u = levelOf(d);
+  const heard = d.heard !== false; // false: only a greeting so far, no ground for any level
+  const timeline = (d.timeline ?? []).filter((r) => r.heard !== false);
+  const prev = timeline.length > 1 ? timeline[timeline.length - 2] : null; // previous caregiver turn with a verdict
   const pct = (v) => `${Math.round(v * 100)}%`;
   const delta = (now, before) => {
     const pts = before === undefined ? 0 : Math.round((now - before) * 100);
     return pts ? h("span", { class: `delta ${pts > 0 ? "up" : "down"}`, text: ` ${pts > 0 ? "▲" : "▼"}${Math.abs(pts)}` }) : null;
   };
-  const changed = prev && (prev.urgency !== u || prev.isolate !== d.isolate);
-  const el = d.expected_loss;
+  const changed = prev && (levelOf(prev) !== u || prev.isolate !== d.isolate);
+  const el = heard && !d.unsure_about && d.expected_loss;
   const members = (d.next_question_members || []).map((id) => S.findings.find((f) => f.id === id)).filter(Boolean);
   const nq = members[0] || S.findings.find((f) => f.id === d.next_question); // a group is asked one sign at a time
   box.append(h("div", { class: `decision flash${changed ? " changed" : ""}` },
     h("p", { class: "hint small dupdated" }, `Updated after caregiver turn ${d.timeline.length} (${new Date().toLocaleTimeString()})`,
-      changed ? h("strong", { text: ` · changed from ${URGENCY_LABEL[prev.urgency]}, isolate ${prev.isolate ? "yes" : "no"}` }) : ""),
+      changed ? h("strong", { text: ` · changed from ${URGENCY_LABEL[levelOf(prev)] ?? t("UNSURE")}, isolate ${prev.isolate ? "yes" : "no"}` }) : ""),
     h("div", { class: "dgrid" },
-      h("div", { class: `dcell urg-${u}` }, h("div", { class: "dk", text: t("urgency") }), h("div", { class: "dv" }, h("span", { class: "sicon", "aria-hidden": "true" }), t(u)),
+      !heard ? h("div", { class: "dcell" }, h("div", { class: "dk", text: t("urgency") }), h("div", { class: "dv", text: "—" }))
+        : h("div", { class: `dcell urg-${u}` }, h("div", { class: "dk", text: t("urgency") }), h("div", { class: "dv" }, h("span", { class: "sicon", "aria-hidden": "true" }), t(u)),
         h("div", { class: "hint small" }, Object.entries(d.p_urgency).flatMap(([k, v], i) =>
           [i ? " · " : "", `${t(k)} ${pct(v)}`, delta(v, prev?.p_urgency?.[k])])),
         h("div", { class: "hint small", text: `${t("not_discussed")}: ${Object.values(d.findings).filter((s) => s === "not_discussed").length}` }),
         u === "HOME_CARE_CALLBACK" ? h("div", { class: "hint small" }, h("strong", { text: t("home_not_final") })) : null),
-      h("div", { class: `dcell iso-${d.isolate ? "yes" : "no"}` }, h("div", { class: "dk", text: t("isolate") }), h("div", { class: "dv", text: t(d.isolate ? "yes" : "no") }),
+      !heard ? h("div", { class: "dcell" }, h("div", { class: "dk", text: t("isolate") }), h("div", { class: "dv", text: "—" }))
+        : h("div", { class: `dcell iso-${d.isolate ? "yes" : "no"}` }, h("div", { class: "dk", text: t("isolate") }), h("div", { class: "dv", text: t(d.isolate ? "yes" : "no") }),
         h("div", { class: "hint small" }, `P = ${pct(d.p_isolate)}`, delta(d.p_isolate, prev?.p_isolate))),
       h("div", { class: "dcell" }, h("div", { class: "dk", text: t("next_question") }), h("div", { class: "dv small", lang: nq ? "bn" : null, text: nq ? questionFor(nq) : t("no_question") }),
         nq ? h("div", { class: "hint small", text: nq.en + (members.length > 1 ? ` · ${t("danger_left")}: ${members.length}` : "") }) : null,
@@ -1307,12 +1312,12 @@ function renderDecision(d) {
     el ? h("p", { class: "hint small", text: `Why these labels: each is the option with the lowest expected loss under the loss matrix in Settings > Clinical rules (placeholder until the PI sets it). `
       + `Urgency: ${Object.entries(el.urgency).map(([k, v]) => `${URGENCY_LABEL[k]} ${v.toFixed(2)}`).join(" · ")}. `
       + `Isolate: yes ${el.isolate.yes.toFixed(2)} · no ${el.isolate.no.toFixed(2)}. A label changes only when another option's loss becomes lower; the percentages above move every turn.` }) : null,
-    d.timeline?.length ? h("details", { class: "voi", open: true },
-      h("summary", { text: `Turn by turn (${d.timeline.length} caregiver turns)` }),
+    timeline.length ? h("details", { class: "voi", open: true },
+      h("summary", { text: `Turn by turn (${timeline.length} caregiver turns)` }),
       h("table", { class: "voi-table" },
         h("thead", {}, h("tr", {}, ["Turn", "Urgency", "Go now", "24 h", "Home", "Isolate", "Next question"].map((x) => h("th", { text: x })))),
-        h("tbody", {}, d.timeline.map((r, i) => h("tr", { class: i === d.timeline.length - 1 ? "chosen" : "" },
-          h("td", { text: String(r.turn + 1) }), h("td", { text: URGENCY_LABEL[r.urgency] || r.urgency }),
+        h("tbody", {}, timeline.map((r, i) => h("tr", { class: i === timeline.length - 1 ? "chosen" : "" },
+          h("td", { text: String(r.turn + 1) }), h("td", { text: URGENCY_LABEL[levelOf(r)] ?? t("UNSURE") }),
           ...URGENCY_ORDER.map((k) => h("td", { text: r.p_urgency ? pct(r.p_urgency[k]) : "" })),
           h("td", { text: `${r.isolate ? "yes" : "no"} ${r.p_isolate !== undefined ? pct(r.p_isolate) : ""}` }),
           h("td", { text: r.next_question ? (r.next_question.startsWith("group:") ? r.next_question.slice(6).replace("_", " ") : S.findings.find((f) => f.id === r.next_question)?.en || r.next_question) : "none" }))))))

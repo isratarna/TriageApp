@@ -51,10 +51,17 @@ export const acceptReply = (shownSeq, replySeq) => shownSeq == null || replySeq 
 
 export const urgencyRose = (prev, cur) => prev != null && LEVELS.indexOf(cur) > LEVELS.indexOf(prev);
 
+/** The decision to show, or undefined while no symptom has been talked about: a greeting is no ground for any level. */
+export const verdict = (d) => (d?.heard === false ? undefined : d);
+
+/** The level to show for a decision or a timeline entry: "UNSURE" while only doubt about one sign says GO_NOW. */
+export const levelOf = (d) => (d.unsure_about ? "UNSURE" : d.urgency);
+
 /** What the screen shows after a score reply: an older reply than the one shown changes nothing. */
 export function applyReply(prev, reply) {
   if (!acceptReply(prev.shownSeq, reply.seq)) return prev;
-  const u = reply.decision?.available ? reply.decision.urgency : null;
+  const d = verdict(reply.decision);
+  const u = d?.available && !d.unsure_about ? d.urgency : null; // "not sure yet" is neither a rise nor a fall
   return { shownSeq: reply.seq, result: reply, rose: urgencyRose(prev.prevUrgency, u), prevUrgency: u ?? prev.prevUrgency };
 }
 
@@ -72,7 +79,7 @@ export function readiness(status) {
 
 /**
  * Why a decision is what it is, from the server's fired rules (build plan B1):
- * {kind: "rules", rules} | {kind: "overrides", items} | {kind: "uncertain", items} | {kind: "home"} | {kind: "none"}.
+ * {kind: "rules", rules} | {kind: "overrides", items} | {kind: "uncertain" | "unsure", items} | {kind: "home"} | {kind: "none"}.
  */
 export function because(d, which) {
   const fired = d.fired ?? [];
@@ -83,13 +90,15 @@ export function because(d, which) {
     const items = (d.overrides ?? []).filter((o) => !o.startsWith("go_now:"));
     return items.length ? { kind: "overrides", items } : { kind: "uncertain", items: topVoi(d) };
   }
+  if (d.unsure_about) return { kind: "unsure", items: [d.unsure_about] };
   const rules = fired.filter((r) => r.then === d.urgency);
   if (rules.length) return { kind: "rules", rules };
   if (d.urgency === "HOME_CARE_CALLBACK") return { kind: "home" };
   const items = (d.overrides ?? []).filter((o) => o.startsWith("go_now:"));
-  return items.length ? { kind: "overrides", items } : { kind: "uncertain", items: topVoi(d) };
+  return items.length ? { kind: "overrides", items } : { kind: "uncertain", items: d.doubts ?? [] };
 }
 
+// isolate also counts what nobody mentioned, so the open questions are its reason
 const topVoi = (d) => (d.voi ?? []).slice(0, 3).map((x) => x.finding);
 
 /** "URG-PH-1 · National Guideline for the Management of Measles 2026, p. 24" */
@@ -126,7 +135,7 @@ export function numberText(q, t) {
 
 /** The end-of-call summary as plain text, for "Copy as text". */
 export function summaryText({ result, findings, t, label }) {
-  const d = result?.decision ?? {};
+  const d = verdict(result?.decision) ?? {};
   const states = statesOf(result);
   const choice = findings.filter((f) => f.answer_type === "choice3");
   const names = (st) => choice.filter((f) => states[f.id] === st).map((f) => label(f.id)).join(", ") || "–";
@@ -134,13 +143,13 @@ export function summaryText({ result, findings, t, label }) {
     const b = because(d, which);
     if (b.kind === "rules") return b.rules.map(ruleRef).join("; ");
     if (b.kind === "overrides") return b.items.map((o) => describeOverride(o, t, label)).join("; ");
-    if (b.kind === "uncertain") return `${t("why_uncertain")}: ${b.items.map((x) => nameOf(x, t, label)).join(", ")}`;
+    if (b.kind === "uncertain" || b.kind === "unsure") return `${t(`why_${b.kind}`)}: ${b.items.map((x) => nameOf(x, t, label)).join(", ")}`;
     return t(b.kind === "home" ? "home_not_safe" : "why_none");
   };
   const lines = [t("summary_title"), t("research_line"), ""];
   if (d.available) {
     lines.push(`${t("isolate")}: ${t(d.isolate ? "yes" : "no")} (${why("isolate")})`);
-    lines.push(`${t("urgency")}: ${t(d.urgency)} (${why("urgency")})`);
+    lines.push(`${t("urgency")}: ${t(levelOf(d))} (${why("urgency")})`);
   } else {
     lines.push(`${t("no_decision")}: ${d.reason ?? "–"}`);
   }
@@ -156,10 +165,11 @@ export function summaryText({ result, findings, t, label }) {
 
 // ------------------------------------------------------------ real calls (webapp_spec.md 7.6, mode 1)
 
-/** How many of a call's lines have started by `time` seconds (lines are in start order). */
-export function linesAt(lines, time) {
+/** How many of a call's lines have started (edge "start") or been said in full (edge "end") by `time` seconds.
+ *  Lines are in start order; a line with no end (older rows) counts from its start. */
+export function linesAt(lines, time, edge = "start") {
   let n = 0;
-  while (n < lines.length && lines[n].start <= time) n += 1;
+  while (n < lines.length && (lines[n][edge] ?? lines[n].start) <= time) n += 1;
   return n;
 }
 
@@ -189,7 +199,7 @@ export function settleTurns(turns, turn, said, max) {
   return !clean && turn.text === "…" ? turns.toSpliced(i, 1) : turns.with(i, { ...turn, text: clean || turn.text });
 }
 
-/** Whether moving from `from` to `to` visible lines needs a new reading: going back, or a caregiver line arrived. */
+/** Whether moving from `from` to `to` finished lines needs a new reading: going back, or a caregiver line arrived. */
 export const needsScore = (lines, from, to) => to < from || lines.slice(from, to).some((x) => x.speaker === "CG");
 
 export const REGIONS = ["BD", "Kolkata"];

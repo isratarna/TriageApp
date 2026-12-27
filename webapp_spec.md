@@ -175,7 +175,8 @@ Keep this matching in one plain function with a test (section 10).
 **The list can be empty even when urgency is above the default.** The decision also uses probabilities and built-in safety checks, so an uncertain finding or a safety check can raise it. In that case:
 
 - if `decision.overrides` is not empty, show it, e.g. `go_now:convulsions` as "Danger sign present: convulsions (safety check)";
-- otherwise show "Raised because a finding is uncertain", naming the top items of `decision.voi`.
+- if `decision.unsure_about` is set, show "No danger sign is clear yet. In doubt: …";
+- otherwise show "Raised because a finding is uncertain", naming `decision.doubts` for urgency (the unrecorded signs the reader doubted most) and the top items of `decision.voi` for isolate (which also counts what nobody mentioned).
 
 ### `HOME_CARE_CALLBACK` is not "safe"
 
@@ -217,7 +218,7 @@ Call it on load.
   "stt_auto": { "order": ["gemini-transcribe", "groq-whisper-v3"], "active": "gemini-transcribe" },
   "lan_url": null,
   "decisions": {"available": true, "reason": null},
-  "limits": {"max_turns": 200, "max_text": 2000, "per_minute": 60}
+  "limits": {"max_turns": 200, "max_text": 4000, "per_minute": 60}
 }
 ```
 
@@ -255,7 +256,7 @@ Response:
   "readings":   { "fever": {"present": 0.97, "absent": 0.01, "not_discussed": 0.02}, "...": {} },
   "quantities": { "fever_days": {"span": "তিন দিন", "value": 3, "unit": "days"}, "age": {"span": null, "value": null, "unit": "months"} },
   "decision": {
-    "available": true,
+    "available": true, "heard": true,
     "isolate": true,  "p_isolate": 0.98,
     "urgency": "GO_NOW", "p_urgency": {"GO_NOW": 0.95, "FACILITY_24H": 0.03, "HOME_CARE_CALLBACK": 0.02},
     "overrides": [],
@@ -265,7 +266,7 @@ Response:
     "next_question_reason": "danger signs are asked first, one at a time, until the call is urgent",
     "next_question_members": ["lethargic_or_unconscious", "unable_to_drink_or_breastfeed", "..."],
     "voi": [ {"finding": "danger_signs", "voi": 0.41, "p_change": 0.30, "members": ["..."]} ],
-    "timeline": [ {"turn": 1, "urgency": "GO_NOW", "isolate": true, "next_question": "danger_signs"} ]
+    "timeline": [ {"turn": 1, "urgency": "GO_NOW", "isolate": true, "next_question": "danger_signs", "heard": true} ]
   },
   "evidence": { "convulsions": [ {"polarity": "absent", "cue": "...", "said": "খিঁচুনি হয়নি", "turn": 1} ] },
   "server_ms": 160.2
@@ -277,8 +278,11 @@ Response:
 How to use it:
 
 - `decision.available: false` comes with `reason`. Show the reason; still show the findings.
+- `decision.heard: false` (also on each `timeline` entry): no symptom has been talked about yet, only a greeting or a "yes". Show no urgency and no isolate, neither "Go now" nor "Home care", and do not count it as a rise. "Ask next" still works.
 - **Chips:** colour from `decision.findings` (committed state). Use `readings` only for the probabilities.
 - **Ask next:** `next_question` is a group (`danger_signs`) or a finding id. Ask the first item of `next_question_members` (or `next_question` itself if it is a finding). Its Bangla text is `question_bn` from `/api/status`. If `next_question` is `null`, show `next_question_reason`.
+- A recorded sign is dropped when a later reading of the whole call is at least 95% sure it was never mentioned.
+- When only doubt raised the urgency to `GO_NOW` (no rule met, no danger sign recorded), `next_question` is the sign the reader doubted most, and `unsure_about` names it (also on each `timeline` entry). Show "Not sure yet" and that sign, not "Go now", and do not count it as a rise. Once that sign was asked about and is still in doubt, `unsure_about` is `null` and "Go now" shows. `urgency` itself stays `GO_NOW` throughout.
 - When the HW turn is exactly the suggested question, the server won't suggest it again. So an "I asked it" button should add the question text unchanged as an HW turn.
 - `evidence` may be empty. When it isn't, show "said: …, turn N" next to the finding.
 - `timeline`: urgency and isolate after each caregiver turn, for a small history strip.
@@ -312,7 +316,7 @@ Demo calls, for a "Play demo call" button.
 - `GET /api/calls`: every demo call, as `{id, region, category, summary, duration_sec, score, child, reason}`, already ranked (best first within each region and category).
 - `GET /api/calls/{id}`: one call's lines, `[{start, end, speaker: "HW" | "CG", text}]`, times in seconds from the start of the clip.
 - `GET /api/calls/{id}/audio`: the clip (mp3).
-- The server reads these from `DEMO_CALLS_DIR` in `.env` (the dataset repo's `calls/` folder) and from the saved labels file in that folder (section 7.6). It never writes there.
+- The server reads these only from `data/real/calls`, written by `scripts/cut_identity.py`: copies of the dataset's calls with every caller's name and place cut out of the audio and the transcript. It never reads the originals (`DEMO_CALLS_DIR`), and a call that has not been checked is left out.
 
 ### 6.9 Two-person call rooms
 
@@ -411,8 +415,8 @@ Calls whose video was taken down have no audio. They are left out of the library
 **Screen.**
 - Pick region and disease group, then a call from the ranked list. Each row shows the summary, length, score, child or adult, and the one-line reason.
 - Player: play, pause and seek (keyboard: space plays and pauses).
-- While the audio plays, each line appears when its time comes, on the HW or CG side. Each CG line triggers scoring.
-- Seeking rebuilds the turns up to that point and scores them again.
+- While the audio plays, each line appears when its time comes, on the HW or CG side. Each CG line triggers scoring once it has been said in full, never before.
+- Seeking rebuilds the turns up to that point and scores them again. Seeking back clears the old result at once: it belongs to a later moment.
 - The transcript comes from the dataset, not from speech-to-text, so a real call costs no Gemini or Groq quota. Each CG line costs one Jev request.
 
 #### Mode 2: Type

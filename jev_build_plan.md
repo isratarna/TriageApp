@@ -34,7 +34,7 @@ Build a demo web application that helps a health worker during a phone call with
 ┌────────────▼────────────────────────────────────▼┐
 │ Backend (FastAPI) on laptop A                    │  python -m triage live
 │                          │
-│  0. Real-call library    │    DEMO_CALLS_DIR (dataset repo calls/) + demo_labels.jsonl
+│  0. Real-call library    │    data/real/calls (names cut out) + demo_labels.jsonl      
 │  0. Call rooms           │    WebSocket: WebRTC set-up + shared turns
 │  1. Speech to text       │──► Gemini first, Groq Whisper as backup (online, free keys)
 │  2. Reader "jev"         │──► Jev API (OpenRouter or TypeSafe)
@@ -184,7 +184,7 @@ Check: `GET /api/status` shows `readers.jev.status = "ready"` with detail `types
 
 | B9 | **Speech auto-pick (done 22 Dec):** `engine=auto` uses Gemini first and Groq Whisper v3 when Gemini fails, runs out of keys or takes more than 8 s; Gemini then rests 60 s. Comma-separated key lists rotate on 401/403/429. `stt_auto` in `/api/status` | `src/triage/speech.py`, `live.py` | Free keys are slow or rate-limited at times |
 | B10 | **Speaker labels and ranking (done 22 Dec)**, once, saved: `scripts/label_demo_calls.py` sends several calls per Gemini request, labels each line HW (host) or CG (caller), splits lines that hold both, scores each call 0–10 (back-and-forth first, then symptoms, a child as a bonus) and writes `calls/demo_labels.jsonl`. Resumable; checks that the text is unchanged | new script | The demo needs speakers and a best-first list |
-| B11 | **Real-call API (done 22 Dec):** `GET /api/calls`, `/api/calls/{id}`, `/api/calls/{id}/audio`, read-only from `DEMO_CALLS_DIR` | `live.py` | Mode 1 |
+| B11 | **Real-call API (done 22 Dec):** `GET /api/calls`, `/api/calls/{id}`, `/api/calls/{id}/audio`, read-only from `data/real/calls` (names and places cut out by `scripts/cut_identity.py`) | `live.py` | Mode 1 |
 | B12 | **Call rooms (done 22 Dec):** in-memory rooms over plain HTTP: create, join, send (WebRTC set-up, turns, leave), and an events feed each browser polls every 0.5 s. Each laptop scores; the Jev cache answers the second identical request | `live.py` | Mode 4 |
 | B13 | **Same-Wi-Fi access (done 22 Dec):** a `--lan` flag binds to the Wi-Fi address, adds it to the host and origin allow-lists, and serves HTTPS with a self-signed certificate made once | `live.py`, `create_app()` | Laptop B's mic needs HTTPS |
 

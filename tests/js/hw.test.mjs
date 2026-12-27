@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  acceptReply, applyReply, publicError, because, describeOverride, groupFindings, lookOf, nextAsk, numberText, readiness, ruleRef, sortByState, statesOf, summaryText, urgencyRose,
+  acceptReply, applyReply, publicError, because, describeOverride, groupFindings, lookOf, nextAsk, numberText, readiness, ruleRef, sortByState, statesOf, summaryText, urgencyRose, verdict, levelOf,
 } from "../../src/triage/live_static/hw-core.js";
 
 const t = (k) => k; // text key as its own text
@@ -49,11 +49,11 @@ test("because: fired rules, filtered by the shown urgency", () => {
 
 test("because: overrides, then uncertainty, when no rule explains the level", () => {
   const voi = [{ finding: "group:danger_signs" }, { finding: "rash" }, { finding: "cough" }, { finding: "age" }];
-  const d = { isolate: false, urgency: "GO_NOW", fired: [], overrides: ["go_now:convulsions"], voi };
+  const d = { isolate: false, urgency: "GO_NOW", fired: [], overrides: ["go_now:convulsions"], voi, doubts: ["convulsions"] };
   assert.deepEqual(because(d, "urgency"), { kind: "overrides", items: ["go_now:convulsions"] });
   assert.deepEqual(because(d, "isolate"), { kind: "none" });
-  assert.deepEqual(because({ ...d, overrides: [] }, "urgency"), { kind: "uncertain", items: ["group:danger_signs", "rash", "cough"] });
-  assert.deepEqual(because({ ...d, isolate: true, overrides: [] }, "isolate").kind, "uncertain");
+  assert.deepEqual(because({ ...d, overrides: [] }, "urgency"), { kind: "uncertain", items: ["convulsions"] }); // the doubted sign, not the next question
+  assert.deepEqual(because({ ...d, isolate: true, overrides: [] }, "isolate"), { kind: "uncertain", items: ["group:danger_signs", "rash", "cough"] });
 });
 
 test("home care is never explained as safe", () => {
@@ -117,6 +117,34 @@ test("a reply older than the one shown is ignored; a higher level marks the rise
   assert.equal(s.rose, false);
 });
 
+test("no verdict before a symptom is talked about, and the first one is not a rise", () => {
+  const greeting = { seq: 1, decision: { available: true, heard: false, urgency: "GO_NOW", isolate: false, findings: {} } };
+  let s = { shownSeq: null, result: null, rose: false, prevUrgency: null };
+  s = applyReply(s, { ...greeting, decision: { ...greeting.decision, urgency: "HOME_CARE_CALLBACK" } });
+  assert.equal(verdict(s.result.decision), undefined);
+  assert.equal(s.prevUrgency, null);
+  s = applyReply(s, { seq: 2, decision: { available: true, heard: true, urgency: "GO_NOW" } });
+  assert.equal(s.rose, false);
+  assert.equal(verdict(s.result.decision).urgency, "GO_NOW");
+  const text = summaryText({ result: greeting, findings: [], t, label });
+  assert.doesNotMatch(text, /GO_NOW/);
+  assert.match(text, /no_decision/);
+});
+
+test("doubt alone shows as not sure yet, with the sign to ask about, and is no rise", () => {
+  const d = { available: true, heard: true, urgency: "GO_NOW", unsure_about: "bleeding", isolate: false, fired: [], overrides: [], findings: {} };
+  assert.equal(levelOf(d), "UNSURE");
+  assert.equal(levelOf({ ...d, unsure_about: null }), "GO_NOW");
+  assert.deepEqual(because(d, "urgency"), { kind: "unsure", items: ["bleeding"] });
+  let s = applyReply({ shownSeq: 1, result: null, rose: false, prevUrgency: "HOME_CARE_CALLBACK" }, { seq: 2, decision: d });
+  assert.equal(s.rose, false);
+  s = applyReply(s, { seq: 3, decision: { ...d, unsure_about: null } });
+  assert.equal(s.rose, true); // asked and still in doubt, or stated: now it is a rise
+  const text = summaryText({ result: { decision: d }, findings: [], t, label });
+  assert.match(text, /urgency: UNSURE \(why_unsure: bleeding\)/);
+  assert.doesNotMatch(text, /GO_NOW/);
+});
+
 test("findings sort present, absent, not discussed, keeping order within each", () => {
   const items = ["a", "b", "c", "d"].map((id) => ({ id }));
   const sorted = sortByState(items, { a: "absent", b: "present", d: "present" });
@@ -147,6 +175,8 @@ test("real calls: lines appear by time, neighbours of one speaker merge, and onl
   const timed = [{ start: 0, end: 4, speaker: "CG", text: "এক দুই তিন চার" }];
   assert.deepEqual([0, 1.5, 3.9, 4].map((x) => turnsFromLines(timed, 1, x)[0].text),
     ["এক", "এক দুই", "এক দুই তিন চার", "এক দুই তিন চার"]); // words appear as the line is spoken
+  assert.deepEqual([0, 3.9, 4, Infinity].map((x) => linesAt([...timed, { start: 3, end: 9 }], x, "end")), [0, 0, 1, 2]); // said in full
+  assert.equal(linesAt(lines, 2.5, "end"), 2); // no end: from its start
   assert.equal(needsScore(lines, 1, 3), false); // only host lines arrived
   assert.equal(needsScore(lines, 3, 4), true);
   assert.equal(needsScore(lines, 4, 2), true); // seeking back
