@@ -1,2 +1,5 @@
 # built health-worker page (minified); its source is web/src
 src/triage/live_static/hw/
+
+# the online copies of the real calls: audio and transcripts, not code
+data/calls_web/

@@ -38,10 +38,15 @@ def _unfilled(x):
     return x is None or (isinstance(x, str) and TODO in x)
 
 
+def load_yaml(raw):
+    """yaml.safe_load with the C parser where PyYAML has it: 8x faster, which a small server feels at every start."""
+    return yaml.load(raw, getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+
+
 def load_config(path, require_approved=False):
     """Return (data, sha256 of the file bytes) after checking source/status on every list item."""
     raw = Path(path).read_bytes()
-    data = yaml.safe_load(raw)
+    data = load_yaml(raw)
     for section, items in data.items():
         if not isinstance(items, list):
             continue

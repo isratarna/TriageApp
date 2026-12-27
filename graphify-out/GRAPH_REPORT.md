@@ -1,28 +1,28 @@
 # Graph Report - TriageApp  (2026-12-27)
 
 ## Corpus Check
-- 197 files · ~392,174 words
+- 198 files · ~394,011 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 28 file(s) not represented in the graph (top: .jsonl 13, (none) 6, .lock 2)
 
 ## Summary
-- 3301 nodes · 6466 edges · 205 communities (164 shown, 41 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 268 edges (avg confidence: 0.88)
+- 3341 nodes · 6553 edges · 200 communities (165 shown, 35 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 255 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `117d69cb`
+- Built from commit: `d76dc404`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - value
 - app.js
-- engine
+- renderAll
 - hw-core.js
-- experiment.py
-- resources
-- table
+- data.py
+- transcript
+- speech.test.mjs
 - deid.py
 - App
 - bangla.py
@@ -40,24 +40,24 @@
 - expect
 - pathlib
 - time
-- phrases
+- parse
 - expect
-- LLMTriage
+- llm.py
 - Decision
 - synth.py
 - package.json
 - services
-- BaseModel
+- label_demo_calls.py
 - asr_reference.py
 - triage/bench.py
 - clip_pipeline.py
 - gen_pool.py
-- calibration.py
+- json
 - P
 - ModelExtractor
 - value
 - wire
-- .score
+- BertReader
 - absent
 - live.py
 - bert_baseline.py
@@ -81,7 +81,7 @@
 - findings
 - finetune.py
 - systems
-- Engine
+- ConfigError
 - read
 - when
 - App.jsx
@@ -90,18 +90,18 @@
 - dev_recalibrated.yaml
 - dev_replay.yaml
 - systems
-- .status
+- build
 - logEvent
 - train_en/manifest.json
 - Jev
-- transcribe
+- run
 - FACILITY_24H
 - train_bn/manifest.json
 - report.py
 - Laya
-- Selector
+- apply_condition
 - live
-- modal_finetune.py
+- roundtrip.py
 - variety
 - Privacy
 - LiveService
@@ -109,7 +109,7 @@
 - triage_study.py
 - quantities
 - en_asis.jsonl
-- Guards
+- test_live.py
 - when
 - abdominal_pain
 - bleeding
@@ -138,33 +138,33 @@
 - export_mobile.py
 - smallest
 - load_registry
-- reading
+- table
 - lexicon
 - source
 - numbers_bn
-- modal_noisy.py
+- NumbersOffered
 - live
-- noisy_copies.py
+- os
 - no
 - parameters
 - implies
 - pattern
 - sources
 - Pages
-- CostCap
+- Budget
 - test_bert_baseline.py
 - .ask
 - Corpus
 - FiredRules
 - urgency_rules
 - guidelines/manifest.json
-- align
-- Rooms
+- Decisions
+- Statistics
 - connectors
 - rules
 - heldout_asr_probe_v3.sh
 - URG-PH-3
-- pathlib
+- sys
 - Scheduler
 - KeyList
 - second_judge
@@ -193,88 +193,84 @@
 - split
 - kaggle_push.sh
 - Capture
+- ShippedConfigs
 - fever-rash-triage
 - RateLimiter
 - CaseCardSchema
 - Labeller
 - fetch.py
-- repair
-- Clauses
+- LockedReader
 - renderMic
 - client
-- Distributions
 - walk
-- CardOracle
 - CallView.jsx
-- LLMSystem
 - Bench
 - adapters.py
 - RoomCall
-- test_live.py
 - CutIdentity
-- evaluate.py
+- experiment.py
 - re
 - Uploads
 - RegistryValidation
-- Folding
+- test_bangla.py
 
 ## God Nodes (most connected - your core abstractions)
-1. `value` - 81 edges
-2. `load_registry()` - 58 edges
+1. `value` - 93 edges
+2. `load_registry()` - 60 edges
 3. `wire()` - 42 edges
-4. `App()` - 34 edges
-5. `LiveService` - 33 edges
-6. `service()` - 33 edges
-7. `client()` - 31 edges
-8. `expect` - 28 edges
-9. `create_app()` - 27 edges
-10. `SmartExtractor` - 27 edges
+4. `LiveService` - 39 edges
+5. `service()` - 34 edges
+6. `App()` - 34 edges
+7. `client()` - 32 edges
+8. `parse()` - 29 edges
+9. `expect` - 28 edges
+10. `ModelExtractor` - 27 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Escalation` --uses--> `Engine`  [INFERRED]
-  tests/test_state.py → src/triage/engine.py
-- `UpdateRules` --uses--> `Engine`  [INFERRED]
-  tests/test_state.py → src/triage/engine.py
-- `child()` --uses--> `BertReader`  [INFERRED]
-  experiments/cpu_speed.py → src/triage/bert_baseline.py
-- `main()` --uses--> `BertReader`  [INFERRED]
-  experiments/export_mobile.py → src/triage/bert_baseline.py
-- `transcribe()` --uses--> `CostCap`  [INFERRED]
-  experiments/asr_reference.py → src/triage/gen_pool.py
+- `ModelExtractorTests` --uses--> `Questions`  [INFERRED]
+  tests/test_adapters.py → src/triage/adapters.py
+- `run_jev()` --uses--> `Jev`  [INFERRED]
+  experiments/lindvall/bench.py → src/triage/adapters.py
+- `run_noisy()` --uses--> `Jev`  [INFERRED]
+  experiments/lindvall/bench.py → src/triage/adapters.py
+- `run_timing()` --uses--> `Jev`  [INFERRED]
+  experiments/lindvall/bench.py → src/triage/adapters.py
+- `Checklist` --uses--> `ConfigError`  [INFERRED]
+  tests/test_adapters.py → src/triage/config.py
 
 ## Import Cycles
 - 2-file cycle: `src/triage/localasr.py -> src/triage/speech.py -> src/triage/localasr.py`
 - 2-file cycle: `experiments/lindvall/bench.py -> experiments/lindvall/score.py -> experiments/lindvall/bench.py`
 
-## Communities (205 total, 41 thin omitted)
+## Communities (200 total, 35 thin omitted)
 
 ### Community 0 - "value"
 Cohesion: 0.02
-Nodes (81): value, aat, adai, arai, baro, bish, char, chhoy (+73 more)
+Nodes (93): value, aat, adai, arai, baro, bish, char, chhoy (+85 more)
 
 ### Community 1 - "app.js"
-Cohesion: 0.09
-Nodes (43): ApiError, AUDIO_GOES_TO, bar(), chip(), closeRecording(), currentSpeaker(), deleteRecordings(), exportSession() (+35 more)
+Cohesion: 0.10
+Nodes (36): ApiError, AUDIO_GOES_TO, bar(), chip(), exportSession(), findingName(), h(), level (+28 more)
 
-### Community 2 - "engine"
-Cohesion: 0.15
-Nodes (4): ConfigGuards, engine(), InvariantsOnEngineOutput, Labels
+### Community 2 - "renderAll"
+Cohesion: 0.14
+Nodes (23): askQuestion(), clearForOpen(), closeRecording(), currentSpeaker(), deleteRecordings(), fmtClock(), onEditClose(), openError() (+15 more)
 
 ### Community 3 - "hw-core.js"
 Cohesion: 0.08
-Nodes (36): acceptReply(), applyReply(), because(), clock(), Cutter, DANGER, describeOverride(), groupCounts() (+28 more)
+Nodes (37): acceptReply(), applyReply(), because(), clock(), Cutter, DANGER, describeOverride(), groupCounts() (+29 more)
 
-### Community 4 - "experiment.py"
-Cohesion: 0.05
-Nodes (36): assert_not_test(), build_gold(), card_template(), cohen_kappa(), _columns(), compare_labels(), export_labels(), facts() (+28 more)
+### Community 4 - "data.py"
+Cohesion: 0.11
+Nodes (23): assert_not_test(), build_gold(), cohen_kappa(), _columns(), compare_labels(), export_labels(), file_sha256(), load_cards() (+15 more)
 
-### Community 5 - "resources"
+### Community 5 - "transcript"
 Cohesion: 0.13
-Nodes (10): main(), pairs(), words(), clause_spans(), is_denial(), lexical_reading(), nfc(), normalize_transcript() (+2 more)
+Nodes (4): Questions, transcript(), questions_for_call(), WindowLabels
 
-### Community 6 - "table"
-Cohesion: 0.22
-Nodes (4): table(), Comparators, selector(), Voi
+### Community 6 - "speech.test.mjs"
+Cohesion: 0.13
+Nodes (7): Voice, pickVoice(), ttsChunks(), NEW, makeT(), TEXT, TIPS
 
 ### Community 7 - "deid.py"
 Cohesion: 0.29
@@ -285,28 +281,28 @@ Cohesion: 0.17
 Nodes (21): App(), addTurn(), clearCall(), endCall(), goHome(), leaveRoom(), livePreview(), loadDemo() (+13 more)
 
 ### Community 9 - "bangla.py"
-Cohesion: 0.13
-Nodes (12): asked_findings(), _bare_answer(), clauses(), Cue, _denied_span(), evidence(), Evidence, _hedged() (+4 more)
+Cohesion: 0.07
+Nodes (30): main(), pairs(), words(), asked_findings(), _bare_answer(), clause_spans(), clauses(), Cue (+22 more)
 
 ### Community 10 - "documents"
 Cohesion: 0.04
 Nodes (47): edition, file, printed_offset, publisher, title, conflicts, now, question (+39 more)
 
 ### Community 11 - "core.js"
-Cohesion: 0.10
-Nodes (29): followPlayback(), bestAlternative(), cer(), coverage(), editDistance(), encodeWav(), expectedAt(), other() (+21 more)
+Cohesion: 0.11
+Nodes (27): followPlayback(), argmax(), bestAlternative(), cer(), compare(), coverage(), diffReadings(), editDistance() (+19 more)
 
 ### Community 12 - "load_registry"
-Cohesion: 0.08
-Nodes (33): load_model(), transcribe_call(), ConfigError, load_params(), load_registry(), load_cards(), validate_card(), judge_run() (+25 more)
+Cohesion: 0.09
+Nodes (28): load_model(), transcribe_call(), card_template(), make_splits(), validate_card(), analysis(), asr_roundtrip(), bench() (+20 more)
 
 ### Community 13 - "t24_recognisers.py"
-Cohesion: 0.14
-Nodes (17): current(), export_current(), find(), hms(), indic_conformer(), indic_transcribe(), kernel(), load_audio() (+9 more)
+Cohesion: 0.07
+Nodes (22): main(), run(), main(), run_job(), snapshot(), current(), export_current(), find() (+14 more)
 
 ### Community 14 - "lindvall/bench.py"
-Cohesion: 0.14
-Nodes (21): azure(), call(), done_ids(), jev_one(), jev_questions(), llm_schema(), load(), load_env() (+13 more)
+Cohesion: 0.11
+Nodes (23): azure(), call(), chat(), done_ids(), jev_one(), jev_questions(), llm_schema(), load() (+15 more)
 
 ### Community 15 - "cues"
 Cohesion: 0.06
@@ -317,12 +313,12 @@ Cohesion: 0.05
 Nodes (37): cases, expect, id, tags, turns, variant, abdominal_pain, age (+29 more)
 
 ### Community 17 - "PositionBiased"
-Cohesion: 0.13
-Nodes (7): mark(), warm(), pool(), rotations(), SmartExtractor, PositionBiased, WithBackend
+Cohesion: 0.16
+Nodes (6): mark(), warm(), rotations(), SmartExtractor, PositionBiased, WithBackend
 
 ### Community 18 - "evaluate.py"
-Cohesion: 0.08
-Nodes (21): block(), gold_state(), apply_temperature(), arrays(), brier(), confusion(), ece(), fit_temperature() (+13 more)
+Cohesion: 0.07
+Nodes (24): block(), apply_temperature(), arrays(), brier(), cluster_ci(), confusion(), ece(), fit_temperature() (+16 more)
 
 ### Community 19 - "expect"
 Cohesion: 0.06
@@ -338,27 +334,27 @@ Nodes (34): cases, expect, id, tags, turns, variant, abdominal_pain, age (+26 mo
 
 ### Community 22 - "pathlib"
 Cohesion: 0.06
-Nodes (6): load_config(), load_rules(), ClinicalRuleCases, RuleSources, ShippedConfigs, build_study()
+Nodes (4): assert_shareable(), recalibrate(), build_study(), TemperatureScaling
 
 ### Community 23 - "time"
-Cohesion: 0.06
-Nodes (24): one(), check_against_baseline(), run(), read_case(), Stop, Throttle, main(), label() (+16 more)
+Cohesion: 0.07
+Nodes (22): check_against_baseline(), run(), read_case(), fn(), Stop, Throttle, main(), label() (+14 more)
 
-### Community 24 - "phrases"
-Cohesion: 0.15
-Nodes (6): _phrases(), parse(), phrases(), Quantities, Parse, AsrRepair
+### Community 24 - "parse"
+Cohesion: 0.08
+Nodes (14): is_denial(), _phrases(), LiveExtractor, fits(), candidates(), located(), _number(), parse() (+6 more)
 
 ### Community 25 - "expect"
 Cohesion: 0.06
 Nodes (32): cases, expect, id, tags, turns, variant, abdominal_pain, age (+24 more)
 
-### Community 26 - "LLMTriage"
-Cohesion: 0.18
-Nodes (7): LLMTriage, _anthropic(), complete_json(), call(), LLMError, _openai(), LLMBaseline
+### Community 26 - "llm.py"
+Cohesion: 0.11
+Nodes (10): facts(), generate_dialogue(), realism_plan(), SimulatedCaregiver, validate_dialogue(), _anthropic(), complete_json(), call() (+2 more)
 
 ### Community 27 - "Decision"
-Cohesion: 0.18
-Nodes (9): apply_invariants(), Decision, const(), DangerSignForcesGoNow, finding(), IsolateAndUrgencyIndependent, rash_hater(), RashAbsenceNeverExcludesMeasles (+1 more)
+Cohesion: 0.06
+Nodes (23): CardOracle, OracleExtractor, make(), interactive(), feed(), LLMSystem, replay(), _step() (+15 more)
 
 ### Community 28 - "synth.py"
 Cohesion: 0.09
@@ -372,57 +368,57 @@ Nodes (19): lucide-react, react, react-dom, vite, @vitejs/plugin-react, dependen
 Cohesion: 0.15
 Nodes (12): generateValue, key, sync, value, services, envVars, healthCheckPath, name (+4 more)
 
-### Community 31 - "BaseModel"
-Cohesion: 0.18
-Nodes (6): DeleteUploads, PieceRequest, RoomCreate, RoomSend, RulesUpdate, Turn
+### Community 31 - "label_demo_calls.py"
+Cohesion: 0.16
+Nodes (10): ask(), label(), lines_of(), main(), one(), norm(), parse_srt(), pieces() (+2 more)
 
 ### Community 32 - "asr_reference.py"
 Cohesion: 0.22
 Nodes (9): dev_calls(), git(), post(), recognisers(), transcribe(), wer(), words(), edits() (+1 more)
 
 ### Community 33 - "triage/bench.py"
-Cohesion: 0.06
-Nodes (23): main(), pct(), post(), Jev, _acc(), apply_condition(), asr_noise(), Budget (+15 more)
+Cohesion: 0.25
+Nodes (11): _acc(), build_reader(), _ci(), engineering(), _f(), fit_weight(), parse_reader(), run() (+3 more)
 
 ### Community 34 - "clip_pipeline.py"
 Cohesion: 0.13
 Nodes (11): build_dialogue(), clip_id(), download_full_audio(), extract_clip_wav(), fetch_yt_captions(), main(), parse_json3(), segments_to_turns() (+3 more)
 
 ### Community 35 - "gen_pool.py"
-Cohesion: 0.11
-Nodes (16): chat(), check(), DailyLimit, _exempt(), _judge_prompt(), one(), _post(), prompt() (+8 more)
+Cohesion: 0.10
+Nodes (17): check(), DailyLimit, _exempt(), _judge_prompt(), judge_run(), one(), _post(), prompt() (+9 more)
 
-### Community 36 - "calibration.py"
-Cohesion: 0.22
-Nodes (3): arms(), ece(), series()
+### Community 36 - "json"
+Cohesion: 0.09
+Nodes (7): rows(), arms(), ece(), series(), main(), pct(), post()
 
 ### Community 37 - "P"
-Cohesion: 0.10
-Nodes (6): TestDeid, Calibration, Decisions, P(), Statistics, trace()
+Cohesion: 0.23
+Nodes (3): TestDeid, Calibration, P()
 
 ### Community 38 - "ModelExtractor"
-Cohesion: 0.10
-Nodes (9): ModelExtractor, Questions, questions_for_call(), candidates(), FakeBackend, ModelExtractorTests, TempCache, WindowLabels (+1 more)
+Cohesion: 0.23
+Nodes (4): ModelExtractor, FakeBackend, ModelExtractorTests, TempCache
 
 ### Community 39 - "value"
 Cohesion: 0.08
 Nodes (25): value, abdominal_pain, bleeding, breathing_difficulty, chest_indrawing, cold_hands_feet, convulsions, cough (+17 more)
 
 ### Community 40 - "wire"
-Cohesion: 0.19
+Cohesion: 0.20
 Nodes (24): applyI18n(), audioGoesTo(), bindSetting(), checkOnDevice(), compareReaders(), init(), loadRules(), loadStatus() (+16 more)
 
-### Community 41 - ".score"
-Cohesion: 0.18
-Nodes (3): medicine_only(), MedicineGate, ScoreRequest
+### Community 41 - "BertReader"
+Cohesion: 0.16
+Nodes (9): main(), check(), OnnxReader, score(), compare(), BertReader, sha256_file(), mark() (+1 more)
 
 ### Community 42 - "absent"
 Cohesion: 0.08
 Nodes (24): absent, abdominal_pain, bleeding, breathing_difficulty, chest_indrawing, cold_hands_feet, convulsions, cough (+16 more)
 
 ### Community 43 - "live.py"
-Cohesion: 0.13
-Nodes (4): load_scripts(), serve(), tls_files(), wifi_ip()
+Cohesion: 0.06
+Nodes (16): normalize_transcript(), load_params(), load_yaml(), DeleteUploads, load_scripts(), medicine_only(), MedicineGate, PieceRequest (+8 more)
 
 ### Community 44 - "bert_baseline.py"
 Cohesion: 0.16
@@ -433,24 +429,28 @@ Cohesion: 0.09
 Nodes (22): caregiver_text_overlap_test_train, counts, dev, test, train, absent, calls, labels (+14 more)
 
 ### Community 46 - "english_data.py"
-Cohesion: 0.07
-Nodes (34): build(), channel(), edits(), find(), lines(), sample(), voices(), words() (+26 more)
+Cohesion: 0.11
+Nodes (26): bengali(), build(), check(), dialogues(), empties(), kept(), label(), make() (+18 more)
 
 ### Community 47 - "findings"
 Cohesion: 0.10
 Nodes (19): answers, no_bn, no_rom, yes_bn, yes_rom, distractors, bn, rom (+11 more)
 
 ### Community 49 - "numpy"
-Cohesion: 0.17
-Nodes (18): key(), azure_full(), row(), boot_index(), ci(), gold(), _last(), latency() (+10 more)
+Cohesion: 0.19
+Nodes (17): key(), azure_full(), row(), boot_index(), ci(), gold(), _last(), latency() (+9 more)
 
 ### Community 50 - "create_app"
-Cohesion: 0.05
-Nodes (12): ask(), label(), lines_of(), one(), norm(), parse_srt(), pieces(), speakers_of() (+4 more)
+Cohesion: 0.07
+Nodes (5): create_app(), guard(), upload_stt(), password_ok(), piece()
 
 ### Community 51 - "card"
 Cohesion: 0.12
 Nodes (6): card(), Cards, Dialogues, Labeling, SplitsAndLock, TempData
+
+### Community 52 - "Pipeline"
+Cohesion: 0.12
+Nodes (3): _calls(), Pipeline, CallState
 
 ### Community 53 - "steps"
 Cohesion: 0.11
@@ -465,20 +465,20 @@ Cohesion: 0.11
 Nodes (17): model, provider, interactive, caregiver, max_questions, stop, strategies, systems (+9 more)
 
 ### Community 56 - "kaggle_baselines.py"
-Cohesion: 0.05
-Nodes (35): auprc(), gates(), load(), main(), versus(), category(), cue_in(), load() (+27 more)
+Cohesion: 0.06
+Nodes (30): build(), channel(), edits(), find(), lines(), sample(), voices(), words() (+22 more)
 
 ### Community 57 - "localasr.py"
 Cohesion: 0.16
-Nodes (9): upload_stt(), cuts(), decode(), join(), _need(), _path(), piece(), _recognizer() (+1 more)
+Nodes (9): state(), cuts(), join(), missing(), _need(), _path(), _recognizer(), transcribe() (+1 more)
 
 ### Community 58 - "present"
 Cohesion: 0.12
 Nodes (17): present, abdominal_pain, bleeding, breathing_difficulty, convulsions, cough, diarrhoea, fever (+9 more)
 
 ### Community 59 - "subprocess"
-Cohesion: 0.22
-Nodes (5): page_text(), problems(), squash(), job(), sh()
+Cohesion: 0.17
+Nodes (6): sh(), job(), sh(), main(), shrink(), decode()
 
 ### Community 60 - "interactive"
 Cohesion: 0.12
@@ -493,16 +493,16 @@ Cohesion: 0.12
 Nodes (15): findings, answer_type, bn, decision_relevance, en, id, safety_class, source (+7 more)
 
 ### Community 63 - "finetune.py"
-Cohesion: 0.20
-Nodes (15): _batches(), build_items(), collate(), evaluate_items(), export(), fit_temperature(), model_card(), pretrained_base() (+7 more)
+Cohesion: 0.21
+Nodes (14): _batches(), build_items(), collate(), evaluate_items(), export(), fit_temperature(), model_card(), pretrained_base() (+6 more)
 
 ### Community 64 - "systems"
 Cohesion: 0.12
 Nodes (15): via, calibration_from, mode, name, reference, splits, systems, backend (+7 more)
 
-### Community 65 - "Engine"
-Cohesion: 0.14
-Nodes (3): Engine, forced(), closure()
+### Community 65 - "ConfigError"
+Cohesion: 0.07
+Nodes (9): LLMTriage, ConfigError, load_rules(), Engine, forced(), Study, closure(), LLMBaseline (+1 more)
 
 ### Community 67 - "when"
 Cohesion: 0.13
@@ -532,17 +532,21 @@ Nodes (14): via, mode, name, offline, reference, splits, systems, backend (+6 mo
 Cohesion: 0.13
 Nodes (14): via, mode, name, reference, splits, systems, backend, gate (+6 more)
 
+### Community 74 - "build"
+Cohesion: 0.16
+Nodes (8): build(), encode(), encode_numbers(), heard_labels(), _text(), item(), MaxLen, Tok
+
 ### Community 75 - "logEvent"
-Cohesion: 0.14
-Nodes (35): addServerTranscript(), addTyped(), askQuestion(), clearForOpen(), enterLine(), heardForLine(), logEvent(), needAttest() (+27 more)
+Cohesion: 0.24
+Nodes (19): addServerTranscript(), addTyped(), callTime(), enterLine(), heardForLine(), logEvent(), needAttest(), nextLine() (+11 more)
 
 ### Community 76 - "train_en/manifest.json"
 Cohesion: 0.14
 Nodes (13): both_agree_on_all_23, dialogues, dropped_over_1024_tokens, kept, kept_by_labels, labelled, gptoss120, llama33 (+5 more)
 
-### Community 78 - "transcribe"
-Cohesion: 0.28
-Nodes (4): one(), transcribe(), vocabulary(), whisper_prompt()
+### Community 78 - "run"
+Cohesion: 0.14
+Nodes (11): one(), map_to_lines(), run(), stt(), text_id(), align(), error_rates(), _norm_words() (+3 more)
 
 ### Community 79 - "FACILITY_24H"
 Cohesion: 0.15
@@ -553,24 +557,20 @@ Cohesion: 0.15
 Nodes (12): attempts, generator, judged, kept, known_limits, labels, never, passed_generator_checks (+4 more)
 
 ### Community 81 - "report.py"
-Cohesion: 0.24
-Nodes (12): _ci(), _f(), write_report(), _axes(), ci(), fmt(), _legend(), _line() (+4 more)
+Cohesion: 0.33
+Nodes (8): _axes(), ci(), fmt(), _legend(), _line(), reliability_figure(), risk_coverage_figure(), write_report()
 
-### Community 83 - "Selector"
-Cohesion: 0.20
-Nodes (3): _answer(), Selector, Groups
+### Community 83 - "apply_condition"
+Cohesion: 0.22
+Nodes (5): apply_condition(), asr_noise(), _local_asr(), run_reader(), RecogniserFolder
 
-### Community 85 - "modal_finetune.py"
-Cohesion: 0.25
-Nodes (3): main(), run_job(), snapshot()
+### Community 85 - "roundtrip.py"
+Cohesion: 0.29
+Nodes (3): load_cases(), lines(), load_hypotheses()
 
 ### Community 86 - "variety"
 Cohesion: 0.18
 Nodes (11): variety, Bangla with many English words mixed in (code-mixed), in Bengali script, Banglish: Bangla written in Latin letters with informal, inconsistent spelling, colloquial Bangla as spoken in Kolkata / West Bengal, in Bengali script, standard colloquial Bangla as spoken in Bangladesh, in Bengali script, the Barishal regional dialect of Bangla, in Bengali script, the Chittagonian regional dialect of Bangla, in Bengali script, the Mymensingh regional dialect of Bangla, in Bengali script (+3 more)
-
-### Community 87 - "Privacy"
-Cohesion: 0.28
-Nodes (3): client(), http_error(), Privacy
 
 ### Community 89 - "compare_readers.py"
 Cohesion: 0.43
@@ -587,6 +587,10 @@ Nodes (10): ask_bn, bn, ask_bn, bn, ask_bn, bn, quantities, age (+2 more)
 ### Community 92 - "en_asis.jsonl"
 Cohesion: 0.22
 Nodes (10): mts, by_source, calls, sha256, by_source, calls, sha256, files (+2 more)
+
+### Community 93 - "test_live.py"
+Cohesion: 0.10
+Nodes (3): Guards, Rooms, Scripts
 
 ### Community 94 - "when"
 Cohesion: 0.22
@@ -689,12 +693,20 @@ Cohesion: 0.22
 Nodes (9): abdominal_pain, breathing_difficulty, eye_clouding, lethargic_or_unconscious, persistent_vomiting, red_eyes, unable_to_drink_or_breastfeed, vomits_everything (+1 more)
 
 ### Community 119 - "export_mobile.py"
-Cohesion: 0.06
-Nodes (21): build(), cases(), embeddings(), export(), full_mask(), kinds(), main(), check() (+13 more)
+Cohesion: 0.10
+Nodes (8): cases(), embeddings(), export(), full_mask(), kinds(), OneCall, read(), to_ort()
 
-### Community 122 - "reading"
-Cohesion: 0.20
-Nodes (5): reading(), MonteCarlo, Escalation, state(), UpdateRules
+### Community 120 - "smallest"
+Cohesion: 0.22
+Nodes (3): smallest(), ExportMobile, __init__()
+
+### Community 121 - "load_registry"
+Cohesion: 0.12
+Nodes (6): make(), read(), load_registry(), RuleSources, DailyCap, PaidReader
+
+### Community 122 - "table"
+Cohesion: 0.06
+Nodes (16): _answer(), Selector, reading(), table(), ConfigGuards, engine(), InvariantsOnEngineOutput, Labels (+8 more)
 
 ### Community 123 - "lexicon"
 Cohesion: 0.25
@@ -712,9 +724,9 @@ Nodes (8): numbers_bn, এক, চার, ছয়, তিন, দুই, প�
 Cohesion: 0.18
 Nodes (3): live(), DemoCalls, RulesEditor
 
-### Community 128 - "noisy_copies.py"
-Cohesion: 0.43
-Nodes (4): copy_call(), main(), noisy_text(), symptom_free()
+### Community 128 - "os"
+Cohesion: 0.12
+Nodes (12): child(), main(), peak_mb(), texts(), copy_call(), main(), noisy_text(), symptom_free() (+4 more)
 
 ### Community 129 - "no"
 Cohesion: 0.29
@@ -737,8 +749,8 @@ Cohesion: 0.29
 Nodes (7): commit, licence, commit, licence, sources, aci-bench, MTS-Dialog
 
 ### Community 136 - "test_bert_baseline.py"
-Cohesion: 0.10
-Nodes (9): BertReader, number_targets(), mark(), warm(), CharTok, MaxLen, Numbers, __init__() (+1 more)
+Cohesion: 0.19
+Nodes (4): number_targets(), CharTok, Numbers, __init__()
 
 ### Community 140 - "urgency_rules"
 Cohesion: 0.33
@@ -747,10 +759,6 @@ Nodes (5): urgency_rules, id, status, then, version
 ### Community 141 - "guidelines/manifest.json"
 Cohesion: 0.33
 Nodes (5): by_hand, failed, files, not_visited, user_agent
-
-### Community 142 - "align"
-Cohesion: 0.33
-Nodes (4): map_to_lines(), align(), error_rates(), _norm_words()
 
 ### Community 144 - "connectors"
 Cohesion: 0.40
@@ -768,9 +776,9 @@ Nodes (4): PYTHONIOENCODING, PYTHONUNBUFFERED, retry(), heldout_asr_probe_v3.sh 
 Cohesion: 0.50
 Nodes (4): URG-PH-3, doc, page, quotes
 
-### Community 148 - "pathlib"
-Cohesion: 0.05
-Nodes (23): rows(), child(), main(), peak_mb(), texts(), make(), read(), main() (+15 more)
+### Community 148 - "sys"
+Cohesion: 0.07
+Nodes (21): auprc(), gates(), load(), main(), versus(), category(), cue_in(), load() (+13 more)
 
 ### Community 151 - "second_judge"
 Cohesion: 0.50
@@ -846,7 +854,7 @@ Nodes (4): URG-PH-6, doc, page, quotes
 
 ### Community 169 - "speech.py"
 Cohesion: 0.11
-Nodes (17): call_model(), groq_chat(), openrouter_chat(), fn(), provider_error(), clip(), _http(), _key() (+9 more)
+Nodes (16): call_model(), groq_chat(), openrouter_chat(), provider_error(), clip(), _http(), _key(), _keys() (+8 more)
 
 ### Community 170 - "URG-PH-8"
 Cohesion: 0.50
@@ -864,65 +872,57 @@ Nodes (3): split, dev, train
 Cohesion: 0.12
 Nodes (8): check(), clean(), crawl(), Fetcher, redirect_request(), Links, Refused, site()
 
-### Community 184 - "repair"
-Cohesion: 0.15
-Nodes (6): _guards_ok(), _is_number(), repair(), repair_turns(), _variant(), LockedReader
-
 ### Community 186 - "renderMic"
-Cohesion: 0.11
-Nodes (10): callTime(), postStt(), renderMic(), ServerSpeech, setInterim(), Speech, toast(), Voice (+2 more)
+Cohesion: 0.20
+Nodes (4): renderMic(), ServerSpeech, Speech, restartDelay()
 
 ### Community 187 - "client"
-Cohesion: 0.15
-Nodes (6): Decisions, FakeReader, Scoring, service(), SmartReaders, turns()
-
-### Community 191 - "CardOracle"
-Cohesion: 0.14
-Nodes (7): CardOracle, OracleExtractor, Oracles, Interactive, Caregiver, pipeline(), Replay
+Cohesion: 0.17
+Nodes (7): client(), Decisions, FakeReader, Scoring, service(), SmartReaders, turns()
 
 ### Community 192 - "CallView.jsx"
 Cohesion: 0.21
 Nodes (16): AskTile(), CallView(), Conversation(), EditRow(), Elapsed(), Findings(), IsoTile(), LEVEL_ICON (+8 more)
-
-### Community 194 - "LLMSystem"
-Cohesion: 0.14
-Nodes (5): _calls(), LLMSystem, recalibrate(), decide(), TemperatureScaling
 
 ### Community 195 - "Bench"
 Cohesion: 0.20
 Nodes (3): Bench, Lexical, TempCache
 
 ### Community 196 - "adapters.py"
-Cohesion: 0.10
-Nodes (13): ChecklistExtractor, _one_hot(), _span(), lexicon(), located(), norm(), _number(), tokens() (+5 more)
+Cohesion: 0.14
+Nodes (8): ChecklistExtractor, _one_hot(), _span(), tokens(), _is_dist(), validate_extraction(), Checklist, ModelNeverDecides
 
-### Community 201 - "evaluate.py"
+### Community 201 - "experiment.py"
 Cohesion: 0.09
-Nodes (13): require(), _unfilled(), cluster_ci(), engineering(), holm(), mcnemar(), paired(), risk_coverage() (+5 more)
+Nodes (17): require(), _unfilled(), gold_state(), load_gold(), engineering(), holm(), reading_rows(), sample_size() (+9 more)
 
 ### Community 202 - "re"
-Cohesion: 0.22
-Nodes (4): render(), squash(), denied(), main()
+Cohesion: 0.14
+Nodes (7): render(), squash(), page_text(), problems(), squash(), denied(), main()
+
+### Community 208 - "test_bangla.py"
+Cohesion: 0.17
+Nodes (3): Clauses, Distributions, Folding
 
 ## Knowledge Gaps
 - **5 isolated node(s):** `PYTHONIOENCODING`, `PYTHONUNBUFFERED`, `PYTHONIOENCODING`, `PYTHONUNBUFFERED`, `fever-rash-triage`
-  These have ≤1 connection - possible missing edges. (Counts symbols only; 1623 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **41 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges. (Counts symbols only; 1643 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **35 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `load_registry()` connect `load_registry` to `noisy_copies.py`, `experiment.py`, `Pages`, `test_bert_baseline.py`, `.ask`, `PositionBiased`, `pathlib`, `pathlib`, `time`, `Decision`, `triage/bench.py`, `gen_pool.py`, `live.py`, `bert_baseline.py`, `english_data.py`, `client`, `finetune.py`, `test_live.py`, `RegistryValidation`, `triage_study.py`, `export_mobile.py`, `load_registry`?**
-  _High betweenness centrality (0.023) - this node is a cross-community bridge._
-- **Are the 15 inferred relationships involving `load_registry()` (e.g. with `.test_train_save_read_with_and_without_numbers()` and `.test_a_new_day_starts_at_zero()`) actually correct?**
-  _`load_registry()` has 15 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `load_registry()` connect `load_registry` to `os`, `data.py`, `Pages`, `test_bert_baseline.py`, `bangla.py`, `.ask`, `load_registry`, `PositionBiased`, `pathlib`, `time`, `Decision`, `triage/bench.py`, `gen_pool.py`, `BertReader`, `live.py`, `bert_baseline.py`, `english_data.py`, `ShippedConfigs`, `client`, `finetune.py`, `ConfigError`, `experiment.py`, `RegistryValidation`, `roundtrip.py`, `LiveService`, `triage_study.py`, `test_live.py`, `export_mobile.py`, `NumbersOffered`?**
+  _High betweenness centrality (0.019) - this node is a cross-community bridge._
 - **What connects `PYTHONIOENCODING`, `PYTHONUNBUFFERED`, `PYTHONIOENCODING` to the rest of the system?**
   _5 weakly-connected nodes found - possible missing edges._
 - **Should `value` be split into smaller, more focused modules?**
-  _Cohesion score 0.024691358024691357 - nodes in this community are weakly interconnected._
-- **Why does `create_app()` connect `create_app` to `localasr.py`, `live.py`?**
+  _Cohesion score 0.021505376344086023 - nodes in this community are weakly interconnected._
+- **Why does `Engine` connect `ConfigError` to `experiment.py`, `triage_study.py`, `client`, `table`?**
   _High betweenness centrality (0.015) - this node is a cross-community bridge._
 - **Should `app.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.08686868686868687 - nodes in this community are weakly interconnected._
-- **Why does `Labeller` connect `Labeller` to `pathlib`?**
-  _High betweenness centrality (0.012) - this node is a cross-community bridge._
+  _Cohesion score 0.09815078236130868 - nodes in this community are weakly interconnected._
+- **Why does `LiveService` connect `LiveService` to `ConfigError`, `.decisions`, `ModelExtractor`, `BertReader`, `live.py`, `Jev`, `run`, `PositionBiased`, `Laya`, `localasr.py`?**
+  _High betweenness centrality (0.010) - this node is a cross-community bridge._
+- **Should `renderAll` be split into smaller, more focused modules?**
+  _Cohesion score 0.1383399209486166 - nodes in this community are weakly interconnected._

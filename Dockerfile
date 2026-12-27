@@ -10,6 +10,7 @@ COPY pyproject.toml requirements.lock ./
 COPY src ./src
 RUN pip install -r requirements.lock -e ".[live]"
 COPY configs ./configs
+COPY data/calls_web ./data/real/calls
 
 RUN useradd --create-home --uid 10001 triage && mkdir -p cache logs runs && chown -R triage cache logs runs configs
 USER triage

@@ -19,7 +19,7 @@ from . import data
 from . import evaluate as ev
 from .adapters import CardOracle, ChecklistExtractor, Jev, Laya, LLMTriage, ModelExtractor, OracleExtractor
 from .cache import ROOT
-from .config import ACCEPTED, CONFIG_DIR, ConfigError, _unfilled, load_params, load_registry, load_rules, require
+from .config import ACCEPTED, CONFIG_DIR, ConfigError, _unfilled, load_params, load_registry, load_rules, load_yaml, require
 from .engine import Engine
 from .harness import LLMSystem, Pipeline, interactive, replay
 from .voi import Selector
@@ -55,7 +55,7 @@ class Study:
         self.rules = load_rules(self.registry, CONFIG_DIR / "rules.yaml", require_approved=final)
         self.params = load_params(CONFIG_DIR / "rules.yaml", final)
         self.analysis = load_params(CONFIG_DIR / "analysis.yaml", final)
-        self.prompts = yaml.safe_load((CONFIG_DIR / "prompts.yaml").read_text(encoding="utf-8"))
+        self.prompts = load_yaml((CONFIG_DIR / "prompts.yaml").read_text(encoding="utf-8"))
         self.seed = require(self.analysis["seed"], "seed")
         self.engine = Engine(self.registry, self.rules, self.params,
                              require(self.analysis["mc_samples"], "mc_samples"), self.seed)
@@ -184,7 +184,7 @@ def run(path):
 def pending_items():
     n = 0
     for f in CONFIGS:
-        cfg = yaml.safe_load((CONFIG_DIR / f).read_text(encoding="utf-8"))
+        cfg = load_yaml((CONFIG_DIR / f).read_text(encoding="utf-8"))
         n += sum(item.get("status") not in ACCEPTED for v in cfg.values() if isinstance(v, list)
                  for item in v if isinstance(item, dict))
     return n

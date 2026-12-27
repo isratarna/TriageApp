@@ -82,7 +82,8 @@ choose **New > Blueprint**, pick this repository and fill in the three API keys.
 `TRIAGE_PASSWORD` from the service's **Environment** page. The browser asks for it once; any user name works.
 
 - The free service sleeps after 15 quiet minutes. The next visit takes about a minute to open.
-- "Real calls" is empty online: the recordings stay off the server.
+- "Real calls" plays small copies of the cleaned calls from `data/calls_web`. After `cut_identity.py` has cut more,
+  run `python scripts/web_calls.py` and commit that folder. The originals never go online.
 - Every restart, including waking from sleep, forgets the day's spending, so `TRIAGE_DAILY_CAP_USD` is not a firm limit
   there. Set a credit limit on the OpenRouter key itself.
 - A two-person call still needs both laptops on one Wi-Fi.
@@ -98,6 +99,7 @@ choose **New > Blueprint**, pick this repository and fill in the three API keys.
 | `configs/` | Findings, decision rules, Bangla word lists, practice scripts |
 | `scripts/label_demo_calls.py` | Labels each line of the real calls as HW or CG and ranks the calls. Writes `demo_labels.jsonl` in the dataset's `calls` folder |
 | `scripts/cut_identity.py` | Cuts callers' names and places out of the real calls, audio and transcript, using the reviewed list in `data/call_cuts.json`. Writes `data/real/calls` (git-ignored) |
+| `scripts/web_calls.py` | Makes the small copies of the cleaned calls that the online app plays (`data/calls_web`) |
 | `webapp_spec.md` | Full description of the screens and the API |
 | `tests/` | Python and JavaScript tests |
 

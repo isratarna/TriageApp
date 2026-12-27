@@ -15,12 +15,13 @@ from fastapi.testclient import TestClient
 
 from fixtures import PARAMS, REG, RULES
 from triage import live
-from triage.config import ConfigError, load_registry
+from triage.config import CONFIG_DIR, ConfigError, load_registry, load_yaml
 from triage.engine import Engine
 from triage.safety import STATES
 
 BASE = "http://127.0.0.1:8765"
 SECRET = "sk-test-secret-value"
+PROMPTS = load_yaml((CONFIG_DIR / "prompts.yaml").read_text(encoding="utf-8"))["extraction"]
 
 
 class FakeReader:
@@ -62,6 +63,47 @@ def service(rate=60, reader=None, registry=None):
 
 def client(svc):
     return TestClient(live.create_app(svc, 8765), base_url=BASE)
+
+
+class NumbersOffered(unittest.TestCase):
+    """The reader may only pick a number for the question it answers."""
+
+    def offered(self, *turns):
+        x = live.LiveExtractor(mock.Mock(remote=False), load_registry(), PROMPTS)
+        turns = [{"speaker": s, "text": t} for s, t in turns]
+        return {f: x.offered(turns, f, "") for f in ("age", "fever_days", "mr_vaccine_doses", "respiratory_rate")}
+
+    def check(self, turns, age=(), days=(), doses=(), breaths=()):
+        self.assertEqual(self.offered(*turns), {"age": list(age), "fever_days": list(days), "mr_vaccine_doses": list(doses),
+                                                "respiratory_rate": list(breaths)}, turns)
+
+    def test_days_of_fever_are_not_an_age(self):  # the live page, 27 Dec 2026: "20 দিন" became 0.7 months
+        self.check([("HW", "বাচ্চার কতদিনের জ্বর?"), ("CG", "20 দিন")], days=["20 দিন"])
+        self.check([("HW", "কতদিন ধরে সমস্যা?"), ("CG", "এক বছর")], days=["এক বছর"])
+        self.check([("CG", "আমার মেয়ের জ্বর এগারো মাস ধরে")], days=["এগারো মাস"])
+        self.check([("CG", "বাচ্চার ২০ দিনের জ্বর")], days=["২০ দিনের"])
+
+    def test_a_newborns_age_in_days_is_kept(self):  # under 3 months with fever is GO_NOW: it must not be lost
+        self.check([("HW", "বাচ্চার বয়স কত?"), ("CG", "২০ দিন")], age=["২০ দিন"])
+        self.check([("CG", "আমার বেবির বয়স হচ্ছে নয় দিন।")], age=["নয় দিন"])
+        self.check([("CG", "আমার বেবি হইছে আজকে চার দিন।")], age=["চার দিন"])
+        self.check([("CG", "২০ দিনের বাচ্চার জ্বর")], age=["২০ দিনের"])
+        self.check([("HW", "কতদিনের জ্বর?"), ("CG", "আমার বাচ্চা ২০ দিনের, জ্বর তিন দিন")], age=["২০ দিনের"], days=["তিন দিন"])
+        self.check([("CG", "আমার ২ মাসের বাচ্চার জ্বর")], age=["২ মাসের"])
+
+    def test_age_and_fever_in_one_breath(self):
+        self.check([("CG", "আমার মেয়ের বয়স 11 বছর দুইদিন ধরে প্রচন্ড জ্বর")], age=["11 বছর"], days=["দুইদিন"])
+        self.check([("CG", "বয়স পাঁচ বছর, চার মাস।")], age=["পাঁচ বছর চার মাস"])
+        self.assertIn("১৫-২০", self.offered(("CG", "১৫-২০ দিন হলো জ্বর"))["fever_days"])
+
+    def test_numbers_about_other_things(self):
+        self.check([("CG", "বাচ্চা আজকে 12 দিন হসপিটালে ভর্তি")], days=["12 দিন"])  # the reader still says yes or no
+        self.check([("CG", "জ্বর 102 উঠছে")])                                    # a temperature
+        self.check([("CG", "জ্বর আসছে গত 28 তারিখে")])                           # a date
+        self.check([("CG", "আর আপনার 120 খাচ্ছে")])                             # a medicine's strength
+        self.check([("CG", "দিনে পাঁচ বার বমি করছে")])
+        self.check([("HW", "হামের টিকা কয়টা দেওয়া হয়েছে?"), ("CG", "2টা")], doses=["2টা"])
+        self.check([("HW", "এক মিনিটে বাচ্চা কতবার শ্বাস নেয়?"), ("CG", "৪০ বার")], breaths=["৪০ বার"])
 
 
 class Pages(unittest.TestCase):
@@ -812,6 +854,21 @@ class Rooms(unittest.TestCase):
         body = {"role": "HW"}
         self.assertEqual(lan.post("/api/room", json=body, headers={"origin": "https://192.168.1.20:8600"}).status_code, 200)
         self.assertEqual(lan.post("/api/room", json=body, headers={"origin": "https://evil.example"}).status_code, 403)
+
+    def test_the_pages_own_question_is_never_the_caregivers_answer(self):
+        # two laptops in one room: the caregiver's microphone also heard the health worker
+        svc = service(reader=(fake := FakeReader(load_registry())))
+        asked = svc.questions()["convulsions"]
+        spoken = []
+        fake.read, read = lambda turns, fids: (spoken.append([t["speaker"] for t in turns]), read(turns, fids))[1], fake.read
+        heard = [{"speaker": "CG", "text": "জ্বর আছে"}, {"speaker": "CG", "text": asked.replace("?", "।")}]
+        client(svc).post("/api/score", json={"reader": "jev", "turns": heard})
+        self.assertEqual(spoken[0], ["CG", "HW"])
+        yes = [heard[0], {"speaker": "CG", "text": asked.replace(" কি ", " ")}]  # "বাচ্চার খিঁচুনি হয়েছে": an answer
+        client(svc).post("/api/score", json={"reader": "jev", "turns": yes})
+        self.assertEqual(spoken[-1], ["CG", "CG"])
+        d = client(svc).post("/api/score", json={"reader": "jev", "turns": heard[1:]}).json()["decision"]
+        self.assertEqual((d["available"], d["heard"]), (False, False))  # nothing said yet: the page shows no level
 
     def test_public_host_needs_the_password(self):
         host = "triage.onrender.com"

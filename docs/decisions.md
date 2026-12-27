@@ -542,3 +542,15 @@ probabilities on several signs added up. Many were false ("জি?"), some were 
 - Only the page changes. The engine, the rules, the loss matrix and every experiment are as before; `urgency` in the API stays `GO_NOW`.
 - **Same day, also page only:** no level before a symptom is mentioned; a recorded sign is dropped when a later reading of the whole call is
   at least 95% sure it was never mentioned (an engineer's value, not clinical).
+
+## Web app: real calls online, numbers, echoed questions (project owner, 27 Dec 2026)
+
+- **The cleaned real calls go online**, behind the password: names and places cut out (`cut_identity.py`), 24 kbit/s mono
+  (`web_calls.py`), committed to the private repository in `data/calls_web`. Before this they stayed on one machine.
+- **A number is offered to the reader only for the question it belongs to** (`LiveExtractor` in live.py), by the words around it or the
+  health worker's question before it. "20 দিন" of fever had become an age of 0.7 months, and fever under 3 months is "Go now".
+  Checked on the 3,774 saved Jev replies to the real calls: 3,074 of 3,188 numbers picked are still offered; the 114 refused are
+  mostly dates, temperatures, medicine strengths, hospital stays and weeks of pregnancy.
+- **A number the latest reading of the whole call no longer finds is dropped**, so no rule uses a number the page does not show.
+- **The page's own question under the caregiver's name counts as the health worker's**: the other laptop's microphone hears it too.
+- Web app only: the experiments' readers are as before, except that both now know the number words 13 to 25 that were missing.

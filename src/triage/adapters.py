@@ -210,7 +210,7 @@ class ModelExtractor:
                 questions[fid] = self.q.finding(fid)
             elif (fit := quantity_spans(turns, fid, phrases)) and not phrases(fit[0]):
                 readings[fid] = {"span": fit[0]}  # the latest statement is a denial ("no vaccine yet"): 0, by code
-            elif found := candidates(text)[:26]:
+            elif found := self.offered(turns, fid, text)[:26]:
                 questions[fid], options[fid] = self.q.quantity(fid, found)
             else:
                 readings[fid] = {"span": None}
@@ -224,6 +224,10 @@ class ModelExtractor:
             for fid, ans in rec["raw_output"]["answers"].items():
                 readings[fid] = self._parse(ans, options.get(fid))
         return validate_extraction(readings, self.registry), records
+
+    def offered(self, turns, fid, text):
+        """The number phrases the model may choose from for quantity `fid`."""
+        return candidates(text)
 
     @staticmethod
     def _parse(ans, options):

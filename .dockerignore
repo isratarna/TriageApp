@@ -5,5 +5,5 @@ logs
 runs
 **/__pycache__
 *.egg-info
-# cleaned real calls stay on this machine
+# the full-size cleaned calls stay on this machine; the online app gets the small copies in data/calls_web
 data/real

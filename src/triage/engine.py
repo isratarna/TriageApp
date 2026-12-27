@@ -18,6 +18,7 @@ Labels are the options with the lowest expected loss under the clinician loss ma
 to the safer option), then the hard-coded safety invariants are applied (safety.py).
 """
 import operator
+from functools import lru_cache
 
 import numpy as np
 
@@ -68,6 +69,8 @@ class Engine:
         rng = np.random.default_rng(seed)
         self.U = rng.random((n_samples, len(self.ids)))
         self.Uq = rng.random((n_samples, max(1, len(self.quant_literals))))
+        # The live page re-decides the whole call after every turn: the same inputs come back again and again.
+        self._sample = lru_cache(maxsize=10000)(self._sample)
 
     def _fires(self, rule, S, quantities, unasked=True):
         choice, quant = rule
@@ -84,13 +87,19 @@ class Engine:
         """(P(ISOLATE), {level: P}) from the readings, by Monte Carlo over findings. `unasked`: the levels
         also count what nobody mentioned, at its base rate (to value a question, never to decide)."""
         p = [findings.get(f, {"p": NOT_DISCUSSED})["p"] for f in self.ids]
-        q = np.array([r["present"] + r["not_discussed"] * b for r, b in zip(p, self.base)])
-        S = self.U < q
+        iso, levels = self._sample(tuple(r["present"] for r in p), tuple(r["not_discussed"] for r in p),
+                                   tuple(quantities.items()), unasked)
+        return iso, dict(levels)
+
+    def _sample(self, present, not_discussed, quantities, unasked):
+        """distribution() on hashable inputs, remembered per engine (the draws are fixed, so it is a pure function)."""
+        quantities = dict(quantities)
+        S = self.U < np.array(present) + np.array(not_discussed) * self.base
         iso = np.zeros(len(S), bool)
         for rule in self.iso_rules:
             iso |= self._fires(rule, S, quantities)
         if not unasked:
-            S = self.U < np.array([r["present"] for r in p])
+            S = self.U < np.array(present)
         level = np.full(len(S), self.default)
         for rule, lv in self.urg_rules:
             level = np.where(self._fires(rule, S, quantities, unasked), np.maximum(level, lv), level)

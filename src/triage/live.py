@@ -41,12 +41,12 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .adapters import Jev, Laya, ModelExtractor
-from .bangla import normalize_transcript, repair_turns
+from .bangla import CLAUSE_PUNCT, match_cue, nfc, normalize_transcript, repair_turns
 from .bangla import resources as bangla_resources
 from .cache import LIVE_PREFIX, ROOT, purge_expired
 from .smart import SmartExtractor
-from .config import CONFIG_DIR, ConfigError, _unfilled, load_config, load_params, load_registry, load_rules
-from .numbers import parse
+from .config import CONFIG_DIR, ConfigError, _unfilled, load_config, load_params, load_registry, load_rules, load_yaml
+from .numbers import located, parse
 from .safety import STATES
 
 log = logging.getLogger("triage.live")
@@ -243,6 +243,88 @@ class MedicineGate:
         return readings, records
 
 
+# Which question a number answers. "20 দিন", said when asked how long the fever has lasted, was also read as the
+# child's age: 0.7 months, and a feverish child under 3 months is GO_NOW. So the reader is only offered a number for
+# the question it belongs to: by the words around it, else by what the health worker had just asked.
+# shortcut: plain word lists, engineer draft pending clinician review; move them to configs/bangla.yaml when reviewed.
+TIME_WORDS = ("দিন", "মাস", "বছর")  # units, not subjects: "মাস" near a number does not make it an age
+CHILD = nfc(r"(?:বাচ্চা|বাবু|বেবি|শিশু|নবজাতক|ছেলে|মেয়ে|baby)")
+CHILD_SAID = re.compile(rf"(?:^|\s){CHILD}(?:টা|টি)?(?=\s|$)")  # "বাচ্চা ২০ দিনের", not "বাচ্চার ২০ দিনের জ্বর"
+CHILD_NEXT = re.compile(rf"\s*((?:\S+\s+){{0,2}}?){CHILD}")      # "২০ দিনের (ছোট) বাচ্চার জ্বর"
+BORN = re.compile(nfc(rf"জন্ম|{CHILD}(?:টা|টি)?\s+(?:হইছে|হয়েছে|হলো)(?=\s|$)"))  # "আমার বেবি হইছে আজকে চার দিন"
+AGE_NEAR = re.compile(nfc(r"(?:বয়স|বয়েস|এজ)\S*\s+(?:\S+\s+){0,2}$"))  # right before the number: "বয়স হচ্ছে নয় দিন"
+LASTED = re.compile(r"\s*(?:ধরে|ধইরা|যাবত|যাবৎ|থেকে|আগে|পর|পরে)(?=\s|$)")  # "২ মাস ধরে": a duration, not an age
+ASKS_HOW_LONG = re.compile(nfc(r"(?:কত|কয়)\s*দিন|(?:মাস|বছর)\s*(?:ধরে|যাবত|যাবৎ|থেকে)"))
+FEVER_DAYS_MAX = 60  # a number without a unit above this is a temperature (102), not days of fever
+
+
+def number_subjects(turns):
+    """[(phrase, value, base unit, quantities it is about, may be an age, days are talked about)] for each number.
+    No quantity: neither the words around the number nor the question before it say what it is."""
+    r = bangla_resources()
+    cues = {f: [c for c in ctx["words"] if not c.text.startswith(TIME_WORDS)] for f, ctx in r.quantity_context.items()}
+
+    def named(text):
+        words = r.words(text)
+        return {f for f, cs in cues.items() if any(match_cue(c, words, r) for c in cs)} | (
+            {"age"} if AGE_NEAR.search(text + " ") or BORN.search(text) else set())
+    out, asked, asked_days, last, first = [], set(), False, None, False
+    for t in turns:
+        text, hw = nfc(t["text"]).lower(), t["speaker"] == "HW"
+        if hw:
+            if last != "HW":  # several health-worker turns in a row are one question
+                asked, asked_days = set(), False
+            about = named(text) or ({"age"} if CHILD_SAID.search(text) and re.search(r"(?:দিন|মাস)ের", text) else
+                                    {"fever_days"} if ASKS_HOW_LONG.search(text) else set())
+            asked, asked_days, first = asked | about, asked_days or "দিন" in text, True
+        last = t["speaker"]
+        stops = [0, *(x for m in CLAUSE_PUNCT.finditer(text) for x in m.span()), len(text)]
+        for span, value, base, a, b in located(text):  # its clause; "পাঁচ বছর, চার মাস" is one age across a comma
+            start, end = max(x for x in stops[::2] if x <= a), min(x for x in stops[1::2] if x >= b)
+            part, before, after = text[start:end], text[start:a], text[b:end]
+            if base is None and re.match(r"\s*দিন", after):  # "১৫-২০ দিন": the parser takes the 15 without its unit
+                base = "days"
+            about, child, near = named(part), CHILD_NEXT.match(after), AGE_NEAR.search(before)
+            near = near and not located(near[0])  # "বয়স ১১ বছর দুইদিন ধরে": the age is the 11 years
+            lasted = bool(LASTED.match(after)) and not BORN.search(part)
+            from_question = sure = False
+            if near and lasted:
+                about = about | {"age", "fever_days"}
+            elif near or (span.endswith("ের") and ((child and not named(child[1]))
+                                                 or (not about and CHILD_SAID.search(before)))):
+                about, sure = {"age"}, True
+            elif lasted:
+                about = about - {"age"}
+            elif base == "days" and about == {"age"} and not BORN.search(part):
+                about = {"age", "fever_days"}  # "বয়স ছয় বছর আজকে পাঁচ দিন অসুস্থ": the age is some other number
+            if not hw and (not about or (first and not sure and not named(before))):  # the answer opens with it: "২৮ বছর, ..."
+                from_question = not about and bool(asked)
+                about = about | (asked - {"age"} if lasted else asked)
+            if not hw:
+                first = False
+            may_be_age = "age" in about or (base == "months" and not lasted and not from_question)
+            if hw and not about:  # an unexplained number of the health worker's is a repeated age or advice
+                about = {"age"}
+            if may_be_age or about != {"age"}:
+                out.append((span, value, base, about, may_be_age, "দিন" in part or (asked_days and not hw)))
+    return out
+
+
+class LiveExtractor(ModelExtractor):
+    """The reader of the health-worker page: a number is offered only for the question it can answer."""
+
+    def offered(self, turns, fid, text):
+        def fits(span, value, base, about, may_be_age, days):
+            if fid == "age":  # days or weeks are a newborn's age only when the call says so
+                return may_be_age
+            if fid not in about and (about or base in (None, "count")):  # it is about something else, or 120 of nothing
+                return False
+            if fid == "fever_days" and base is None:
+                return days and value <= FEVER_DAYS_MAX
+            return parse(span, self.registry[fid]["unit"]) is not None
+        return list(dict.fromkeys(n[0] for n in number_subjects(turns) if fits(*n)))
+
+
 def urgency_doubts(rules, record):
     """The unrecorded findings the reader doubted most (at most three): what raised the urgency when no rule fired."""
     used = {f for r in rules["urgency_rules"] for f in r["when"]}
@@ -267,7 +349,7 @@ class LiveService:
         self._purged = 0.0
         self.purge_cache()
         self.registry = load_registry()
-        self.prompts = yaml.safe_load((CONFIG_DIR / "prompts.yaml").read_text(encoding="utf-8"))
+        self.prompts = load_yaml((CONFIG_DIR / "prompts.yaml").read_text(encoding="utf-8"))
         self.scripts = load_scripts(self.registry)
         self.limiter = RateLimiter(rate_per_minute)
         self.auto_rest_until = 0.0  # engine=auto: the main speech engine is skipped until then
@@ -303,7 +385,7 @@ class LiveService:
             return
         backend = Jev(via=via)
         backend.name = LIVE_PREFIX + backend.name  # own cache folder, purged by age (research replays use cache/jev/)
-        self.readers["jev"] = ModelExtractor(backend, self.registry, self.prompts["extraction"])
+        self.readers["jev"] = LiveExtractor(backend, self.registry, self.prompts["extraction"])
         self.reader_state["jev"] = {"status": "ready", "detail": f"{backend.version}"}
         smart = SmartExtractor(backend, self.registry, self.prompts["extraction"])
         self.readers["jev-smart"] = smart
@@ -442,16 +524,19 @@ class LiveService:
         from .state import CallState
         from .voi import Selector
         bare = lambda s: normalize_transcript(s).strip(" ?।.")  # speech recognition may end a question with "।"
-        question_of = {bare(f["question_bn"]): f["id"] for f in self.status()["findings"] if f["question_bn"]}
+        question_of = {bare(q): f for f, q in self.questions().items()}
 
         class WholeCallState(CallState):
             """state.py keeps a recorded sign because its words may have left the window. Here every reading covers the
-            whole call, so a sign read as never mentioned was a misreading ("হ্যাঁ আমরা" as convulsions): drop it."""
+            whole call, so a sign read as never mentioned was a misreading ("হ্যাঁ আমরা" as convulsions): drop it.
+            A number the latest reading no longer finds goes too: the page shows "not stated", so no rule may use it."""
             def update(self, readings):
                 for f, r in readings.items():
                     if (r.get("not_discussed", 0) >= NEVER_MENTIONED and f not in reader.moved
                             and self.findings[f]["state"] == "present"):
                         self.findings[f] = {"state": "not_discussed", "p": dict(r)}
+                    if f in self.quantities and r["span"] is None:
+                        self.quantities[f] = None
                 return super().update(readings)
 
         class Live(Pipeline):
@@ -489,7 +574,7 @@ class LiveService:
         self._charge(reader, [c for r in replayed for c in r.get("calls", [])])
         records = [r for r in replayed if "decision" in r]
         if not records:
-            return {"available": False, "reason": "no caregiver turn scored yet"}
+            return {"available": False, "heard": False, "reason": "no caregiver turn scored yet"}
         last = records[-1]
         groups = system.selector.groups
         voi = sorted(({"finding": f, "voi": round(float(v), 4), "p_change": round(float(c), 4),
@@ -567,7 +652,12 @@ class LiveService:
         reader = MedicineGate(self.reader(req.reader))
         if reader.remote:
             self._check_cap()
-        turns = [{"i": i, "speaker": t.speaker, "text": t.text, "t": t.t} for i, t in enumerate(req.turns)]
+        # The page's own question in the caregiver's name was the health worker's voice in the other laptop's
+        # microphone (or the wrong button): "বাচ্চার কি খিঁচুনি হয়েছে?" was read as convulsions, so GO_NOW.
+        key = lambda s: " ".join(bangla_resources().words(CLAUSE_PUNCT.sub(" ", s)))  # noqa: E731
+        ours = {key(q) for q in self.questions().values()}
+        turns = [{"i": i, "speaker": "HW" if key(t.text) in ours else t.speaker, "text": t.text, "t": t.t}
+                 for i, t in enumerate(req.turns)]
         window = turns[-req.window:] if req.window else turns
         try:
             readings, records = reader.read(window, list(self.registry))
@@ -798,14 +888,21 @@ class LiveService:
             results = list(ex.map(one, engines))
         return {"results": results, "server_ms": round((time.perf_counter() - t0) * 1000, 1)}
 
-    def status(self):
-        study, reason = self.study()
+    def questions(self):
+        """{finding: the question the page suggests for it}, engineer draft wording."""
         try:
             lang = bangla_resources()
-            labels = {k: v["label_bn"] for k, v in lang.cues.items()}
-            questions = {k: v["question_bn"] for k, v in {**lang.cues, **lang.quantity_context}.items() if v.get("question_bn")}
         except (ConfigError, KeyError):
-            labels, questions = {}, {}
+            return {}
+        return {k: v["question_bn"] for k, v in {**lang.cues, **lang.quantity_context}.items() if v.get("question_bn")}
+
+    def status(self):
+        study, reason = self.study()
+        questions = self.questions()
+        try:
+            labels = {k: v["label_bn"] for k, v in bangla_resources().cues.items()}
+        except (ConfigError, KeyError):
+            labels = {}
         findings = [{"id": fid, "en": f["en"], "bn": None if _unfilled(f["bn"]) else f["bn"],
                      "label_bn": labels.get(fid), "question_bn": questions.get(fid),  # engineer draft wording
                      "answer_type": f["answer_type"], "unit": f.get("unit")} for fid, f in self.registry.items()]
